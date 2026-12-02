@@ -1741,7 +1741,13 @@ def _load_report_tsv(path: str | Path) -> dict[str, Any]:
         out["normal_evidence"] = evidence[["metric", "value", "notes"]].fillna("").to_dict("records")
 
     # --- junction_filtering: long → wide, parsing "sid (stype)" from notes ---
-    jf = df[df["stage"] == "junction_filtering"]
+    # Patient funnel totals share this stage but are not per-sample origin counts.
+    jf = df[
+        (df["stage"] == "junction_filtering")
+        & df["metric"].isin(
+            ["unannotated", "normal_shared", "gtex_pantissue_shared", "tumor_exclusive"]
+        )
+    ]
     if not jf.empty:
         rows: dict[tuple[str, str], dict] = {}
         for _, r in jf.iterrows():
