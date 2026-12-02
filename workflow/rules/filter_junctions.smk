@@ -96,6 +96,9 @@ rule filter_junctions:
         stats=os.path.join(
             _RES, "{patient_id}", "junctions", "junction_filter_stats.tsv"
         ),
+        normal_evidence=os.path.join(
+            _RES, "{patient_id}", "junctions", "normal_evidence.json"
+        ),
     log:
         os.path.join(_LOGS, "{patient_id}", "filter_junctions", "filter.log"),
     params:

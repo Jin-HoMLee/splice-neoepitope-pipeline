@@ -44,8 +44,8 @@ flowchart TD
     hla["OptiType HLA typing<br/>normal sample - optional"]
     ref["GENCODE reference filter<br/>remove annotated junctions"]
     cmp["Normal sample comparison"]
-    ps["patient_specific<br/>also in normal tissue"]
-    ts["tumor_specific<br/>absent from normal tissue"]
+    ps["normal_shared /<br/>gtex_pantissue_shared<br/>normal source match"]
+    ts["tumor_exclusive<br/>no match in checked<br/>sources, if any"]
     asm["Contig assembly<br/>50 nt per junction"]
     trans["In-silico translation<br/>3 reading frames - 9-mers"]
     pred["MHCflurry prediction<br/>IC50 + presentation_score per peptide (best allele)"]
@@ -231,14 +231,16 @@ _HTML_TEMPLATE = """\
   {filtering_funnel}
 
   <h2>Junction origin summary</h2>
-  <p>Splice junctions detected in the tumor that are absent from the GENCODE
-  reference annotation, grouped by whether they also appear in the matched normal
-  tissue or the GTEx pan-tissue population-normal panel. Only
-  <strong class="keep">tumor_exclusive</strong> junctions — absent from the
-  reference, the matched normal, AND the GTEx panel — are used for neoepitope
-  prediction. <strong class="discard">normal_shared</strong> (matched normal) and
-  <strong class="discard">gtex_pantissue_shared</strong> (GTEx population normal)
-  junctions appear in normal tissue and are therefore not tumor-specific.</p>
+  <p>Unannotated tumor junctions are grouped by evidence from patient normal
+  samples and the GTEx pan-tissue population-normal panel, when checked.
+  Only <strong class="keep">tumor_exclusive</strong> junctions proceed to
+  neoepitope prediction. With normal evidence available, this label means
+  not detected in the normal sources checked at the recorded cutoff, not
+  biological absence. Without a normal comparison, it is an unchecked label.
+  <strong class="discard">normal_shared</strong> records detection in a patient
+  normal sample; <strong class="discard">gtex_pantissue_shared</strong> records
+  a GTEx panel match. Neither label establishes coverage at every junction.</p>
+  {normal_evidence}
   {origin_table}
 
   {hla_section}
@@ -261,6 +263,82 @@ _HTML_TEMPLATE = """\
 </body>
 </html>
 """
+
+
+def _unknown_normal_evidence() -> list[dict]:
+    return [
+        {"metric": metric, "value": "unknown", "notes": "Legacy or missing evidence record"}
+        for metric in ("patient_normal_comparison", "gtex_applied", "min_junction_reads")
+    ]
+
+
+def _normal_evidence_rows(evidence_path: str | Path | None) -> list[dict]:
+    # Old zero exclusion counts cannot establish whether a comparison ran.
+    if evidence_path is None:
+        return _unknown_normal_evidence()
+    evidence = json.loads(Path(evidence_path).read_text(encoding="utf-8"))
+    if evidence["schema_version"] != 1:
+        raise ValueError("Unsupported normal evidence schema")
+    normals = evidence["normal_samples"]
+    rows = [
+        {"metric": "patient_normal_comparison",
+         "value": "checked" if any(n["usable_junction_rows"] > 0 for n in normals) else "none_checked",
+         "notes": "Usable means a parseable junction with reads at or above the cutoff"},
+        {"metric": "gtex_applied",
+         "value": "yes" if evidence["gtex_applied"] else "no",
+         "notes": "Population panel membership; not a patient-normal coverage measurement"},
+        {"metric": "min_junction_reads",
+         "value": evidence["min_junction_reads"],
+         "notes": "Shared tumor and patient-normal read cutoff; not a GTEx read cutoff"},
+    ]
+    for normal in normals:
+        rows.append({
+            "metric": "normal_usable_junction_rows", "value": normal["usable_junction_rows"],
+            "notes": json.dumps({"sample_id": normal["sample_id"],
+                                 "sample_type": normal["sample_type"]}, sort_keys=True),
+        })
+    return rows
+
+
+def _build_normal_evidence_html(rows: list[dict]) -> str:
+    values = {row["metric"]: str(row["value"]) for row in rows}
+    state = values.get("patient_normal_comparison", "unknown")
+    gtex = values.get("gtex_applied", "unknown")
+    cutoff = values.get("min_junction_reads", "unknown")
+    if state == "unknown":
+        conclusion = "Normal evidence is unknown: legacy or missing evidence record. Do not infer which comparisons ran."
+    elif state == "none_checked" and gtex == "no":
+        conclusion = "No normal comparison was available: no usable patient normal rows and GTEx was not applied."
+    elif state == "none_checked":
+        conclusion = "No usable patient normal rows; only the GTEx population panel was checked."
+    else:
+        conclusion = "Patient normal comparison used the usable junction rows listed below."
+    table_rows = []
+    for row in rows:
+        if row["metric"] != "normal_usable_junction_rows":
+            continue
+        source = json.loads(row["notes"])
+        status = "usable rows" if int(row["value"]) else "no usable rows"
+        table_rows.append(
+            "<tr><td>" + html_mod.escape(str(source["sample_id"])) + "</td><td>"
+            + html_mod.escape(str(source["sample_type"])) + "</td><td>"
+            + html_mod.escape(str(row["value"])) + " (" + status + ")</td></tr>"
+        )
+    table = (
+        "<table><thead><tr><th>Patient normal sample</th><th>Sample type</th>"
+        "<th>Junction rows at cutoff</th></tr></thead><tbody>"
+        + "".join(table_rows) + "</tbody></table>"
+    ) if table_rows else "<p>No patient normal sample provenance recorded.</p>"
+    return (
+        '<section aria-label="Normal evidence"><h3>Normal evidence</h3>'
+        + "<p>" + conclusion + "</p><p>GTEx population panel applied: <strong>"
+        + html_mod.escape(gtex) + "</strong>. Patient normal / tumor read cutoff: <strong>"
+        + html_mod.escape(cutoff) + "</strong>.</p>" + table
+        + "<p>Usable rows have a parseable junction and reads at or above the cutoff, including annotated rows. "
+        "No match is not proof of biological absence or adequate coverage at an individual junction. "
+        "Blood normal evidence does not establish absence in the tissue of origin. "
+        "GTEx membership uses its panel definition, not this run's read cutoff.</p></section>"
+    )
 
 
 def _build_hla_section(hla_qc_tsv: str) -> str:
@@ -1182,11 +1260,13 @@ def _build_report_tsv(
     tcrdock_pdb: str | Path | None,
     presentation_percentile_weak: float = 2.0,
     junction_filter_stats_tsv: str | Path | None = None,
+    normal_evidence_json: str | Path | None = None,
 ) -> None:
     """Write a structured summary TSV alongside the HTML report.
 
     Schema: patient_id | stage | metric | value | notes
-    Stages: junction_filtering, mhc_prediction, top_candidate, hla_typing, tcrdock
+    Stages: normal_evidence, junction_filtering, mhc_prediction, top_candidate,
+    hla_typing, tcrdock
 
     When ``junction_filter_stats_tsv`` is supplied, four patient-level funnel
     totals are added under stage=``junction_filtering`` (Issue #214):
@@ -1199,6 +1279,9 @@ def _build_report_tsv(
     import pandas as pd
 
     rows: list[dict] = []
+
+    rows.extend({"patient_id": patient_id, "stage": "normal_evidence", **row}
+                for row in _normal_evidence_rows(normal_evidence_json))
 
     # --- junction_filtering ---
     if not origin_df.empty:
@@ -1651,7 +1734,11 @@ def _load_report_tsv(path: str | Path) -> dict[str, Any]:
         "top_candidate": {},
         "hla_typing": {},
         "tcrdock": {},
+        "normal_evidence": _unknown_normal_evidence(),
     }
+    evidence = df[df["stage"] == "normal_evidence"]
+    if not evidence.empty:
+        out["normal_evidence"] = evidence[["metric", "value", "notes"]].fillna("").to_dict("records")
 
     # --- junction_filtering: long → wide, parsing "sid (stype)" from notes ---
     jf = df[df["stage"] == "junction_filtering"]
@@ -1750,6 +1837,7 @@ def generate_report(
     vdjdb_panel_tsv: str | Path | None = None,
     vdjdb_panel_qc_tsv: str | Path | None = None,
     patient_id: str = "",
+    normal_evidence_json: str | Path | None = None,
 ) -> None:
     """Generate the summary HTML report and the machine-readable report artefacts.
 
@@ -1768,6 +1856,7 @@ def generate_report(
         tcrdock_pdb:                   TCRdock-predicted PDB file (optional).
         docking_scores_tsv:            TCRdock raw docking scores TSV; consumed as input
                                        for the 3D structure manifest (optional).
+        normal_evidence_json:         Filter comparison provenance; absent means unknown.
         output_tsv:                    Destination for the run-summary report.tsv (optional).
         output_top_candidates_tsv:     Destination for the wide top-presenters TSV (optional).
         output_3d_structure_tsv:       Destination for the 3D structure manifest TSV
@@ -1826,6 +1915,7 @@ def generate_report(
             tcrdock_pdb=tcrdock_pdb,
             presentation_percentile_weak=presentation_percentile_weak,
             junction_filter_stats_tsv=junction_filter_stats_tsv,
+            normal_evidence_json=normal_evidence_json,
         )
 
     if output_top_candidates_tsv:
@@ -1933,6 +2023,10 @@ def generate_report(
         pipeline_diagram=_PIPELINE_DIAGRAM,
         filtering_funnel=filtering_funnel,
         origin_table=origin_html,
+        normal_evidence=_build_normal_evidence_html(
+            report_data["normal_evidence"] if report_data is not None
+            else _normal_evidence_rows(normal_evidence_json)
+        ),
         hla_section=hla_section,
         presenter_table=presenter_html,
         strong_table=strong_html,
@@ -1971,6 +2065,7 @@ def _snakemake_main() -> None:
         vdjdb_panel_tsv=getattr(snakemake.input, "vdjdb_panel", None),  # type: ignore[name-defined]  # noqa: F821
         vdjdb_panel_qc_tsv=getattr(snakemake.input, "vdjdb_panel_qc", None),  # type: ignore[name-defined]  # noqa: F821
         patient_id=snakemake.wildcards.patient_id,  # type: ignore[name-defined]  # noqa: F821
+        normal_evidence_json=snakemake.input.normal_evidence,  # type: ignore[name-defined]  # noqa: F821
     )
 
 
@@ -1987,6 +2082,7 @@ def _cli_main() -> None:
     parser.add_argument("--presentation-percentile-strong", type=float, default=0.5)
     parser.add_argument("--presentation-percentile-weak", type=float, default=2.0)
     parser.add_argument("--output-tsv", default=None, help="Output machine-readable summary TSV")
+    parser.add_argument("--normal-evidence", default=None, help="Filter comparison provenance JSON")
     parser.add_argument("--junction-filter-stats", default=None,
                         help="Per-tumor-sample junction funnel stats TSV (Issue #214)")
     parser.add_argument("--filtering-stats", default=None,
@@ -2009,6 +2105,7 @@ def _cli_main() -> None:
         tcrdock_pdb=args.tcrdock_pdb,
         output_tsv=args.output_tsv,
         junction_filter_stats_tsv=args.junction_filter_stats,
+        normal_evidence_json=args.normal_evidence,
         filtering_stats_tsv=args.filtering_stats,
         vdjdb_panel_tsv=args.vdjdb_panel,
         vdjdb_panel_qc_tsv=args.vdjdb_panel_qc,

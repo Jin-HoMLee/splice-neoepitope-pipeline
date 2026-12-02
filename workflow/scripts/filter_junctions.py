@@ -51,6 +51,7 @@ Usage (Snakemake):
 import argparse
 import csv
 import gzip
+import json
 import logging
 import re
 import statistics
@@ -232,6 +233,7 @@ def _build_normal_junction_sources(
     normal_files: list[tuple[Path, str, str]],
     reference_junctions: frozenset[tuple[str, int, int, str]],
     min_reads: int,
+    evidence_rows: list[dict] | None = None,
 ) -> dict[tuple[str, int, int, str], set[str]]:
     """Map each unannotated junction reliably seen in a normal sample to the set
     of normal ``sample_type``\\ s that contain it.
@@ -260,14 +262,26 @@ def _build_normal_junction_sources(
     for path, sample_id, sample_type in normal_files:
         rows = _read_junction_file(path)
         n_added = 0
+        n_usable = 0
         for junc_id, reads, _annotated in rows:  # annotated flag unused here
             if reads < min_reads:
                 continue
             parsed = _parse_junction_id(junc_id)
-            if parsed is None or parsed in reference_junctions:
+            if parsed is None:
+                continue
+            # Annotated rows still establish usable normal input, even though
+            # they cannot remove an unannotated tumor junction.
+            n_usable += int(reads >= min_reads)
+            if parsed in reference_junctions:
                 continue
             sources[parsed].add(sample_type)
             n_added += 1
+        if evidence_rows is not None:
+            evidence_rows.append({
+                "sample_id": sample_id,
+                "sample_type": sample_type,
+                "usable_junction_rows": n_usable,
+            })
         log.info(
             "Normal sample %s (%s): %d unannotated junctions (min_reads=%d)",
             sample_id, sample_type, n_added, min_reads,
@@ -286,6 +300,7 @@ def classify_junctions(
     min_junction_reads: int = 10,
     gencode_gtf: str | Path | None = None,
     gtex_bed: str | Path | None = None,
+    normal_evidence_output_path: str | Path | None = None,
 ) -> None:
     """Classify all junction quantification files by origin.
 
@@ -314,6 +329,11 @@ def classify_junctions(
     ``gtex_pantissue_shared`` row is always emitted (count 0 when no GTEx
     blacklist is supplied) so the funnel schema is stable. Normal samples are
     omitted.
+
+    ``normal_evidence_output_path`` optionally records run-level comparison
+    provenance as JSON independently of the numeric funnel, including runs
+    with no usable tumor or normal rows. Usable normal rows have parseable
+    junctions meeting the read cutoff, including annotated junctions.
 
     Issue #215 adds descriptive (non-funnel) rows per tumor sample —
     ``min_reads``, ``mean_reads``, ``median_reads``, ``max_reads``, and
@@ -376,9 +396,20 @@ def classify_junctions(
     # Build the normal-junction provenance map: junction → set of normal sample_types
     # that contain it. Membership drives the normal_shared classification (unchanged);
     # the value set drives the normal_source provenance column (Issue #940).
+    normal_evidence: list[dict] = []
     normal_junction_sources = _build_normal_junction_sources(
-        normal_files, ref_junctions, min_reads=min_junction_reads
+        normal_files, ref_junctions, min_reads=min_junction_reads,
+        evidence_rows=normal_evidence,
     )
+    if normal_evidence_output_path is not None:
+        evidence_path = Path(normal_evidence_output_path)
+        evidence_path.parent.mkdir(parents=True, exist_ok=True)
+        evidence_path.write_text(json.dumps({
+            "schema_version": 1,
+            "min_junction_reads": min_junction_reads,
+            "gtex_applied": bool(gtex_bed),
+            "normal_samples": normal_evidence,
+        }, indent=2) + "\n", encoding="utf-8")
 
     # Classify tumor junctions
     all_classified: list[dict] = []
@@ -614,6 +645,7 @@ def _snakemake_main() -> None:
         min_junction_reads=snakemake.params.min_junction_reads,  # type: ignore[name-defined]  # noqa: F821
         gencode_gtf=snakemake.input.gencode_gtf,  # type: ignore[name-defined]  # noqa: F821
         gtex_bed=gtex_bed,
+        normal_evidence_output_path=snakemake.output.normal_evidence,  # type: ignore[name-defined]  # noqa: F821
     )
 
 
@@ -636,6 +668,8 @@ def _cli_main() -> None:
         "--stats-output", default=None,
         help="Optional output TSV for per-tumor-sample funnel counts",
     )
+    parser.add_argument("--normal-evidence-output", default=None,
+                        help="Optional JSON comparison provenance output")
     parser.add_argument(
         "--min-junction-reads", type=int, default=10,
         help=("Minimum reads required in both tumor and matched-normal junction "
@@ -662,6 +696,7 @@ def _cli_main() -> None:
         min_junction_reads=args.min_junction_reads,
         gencode_gtf=args.gencode_gtf,
         gtex_bed=args.gtex_bed,
+        normal_evidence_output_path=args.normal_evidence_output,
     )
 
 

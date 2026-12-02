@@ -56,6 +56,9 @@ def _generate_report_input(wildcards):
         "junction_filter_stats": os.path.join(
             _RES, wildcards.patient_id, "junctions", "junction_filter_stats.tsv"
         ),
+        "normal_evidence": os.path.join(
+            _RES, wildcards.patient_id, "junctions", "normal_evidence.json"
+        ),
         "filtering_stats": os.path.join(
             _RES, wildcards.patient_id, "reports", "filtering_stats.tsv"
         ),

@@ -8133,17 +8133,18 @@
         "collections",
         "csv",
         "gzip",
+        "json",
         "logging",
         "pathlib",
         "re",
         "statistics"
       ],
-      "import_count": 8,
+      "import_count": 9,
       "argparse_args": [
         "manifest",
         "output"
       ],
-      "lines_of_code": 674,
+      "lines_of_code": 709,
       "size": 2,
       "degree": 3
     },
@@ -8160,13 +8161,13 @@
         "_extract_chain_ids",
         "_build_chain_legend",
         "_build_compnd_records",
+        "_unknown_normal_evidence",
+        "_normal_evidence_rows",
+        "_build_normal_evidence_html",
         "_build_hla_section",
-        "_panel_status_badge",
-        "_build_vdjdb_panel_section",
-        "_load_contigs",
-        "_render_contig_peek"
+        "_panel_status_badge"
       ],
-      "function_count": 33,
+      "function_count": 36,
       "imports": [
         "argparse",
         "html",
@@ -8180,7 +8181,7 @@
         "predictions",
         "output"
       ],
-      "lines_of_code": 2025,
+      "lines_of_code": 2122,
       "size": 2,
       "degree": 3
     },
@@ -8448,8 +8449,8 @@
       "type": "tests_dir",
       "group": "pipeline",
       "path": "workflow/tests",
-      "size": 43,
-      "degree": 47
+      "size": 44,
+      "degree": 48
     },
     {
       "id": "workflow__tests__README_md",
@@ -8803,6 +8804,16 @@
       "type": "test",
       "group": "pipeline",
       "path": "workflow/tests/test_no_future_imports_in_scripts.py",
+      "description": "Test module",
+      "size": 1,
+      "degree": 1
+    },
+    {
+      "id": "workflow__tests__test_normal_evidence_py",
+      "label": "test_normal_evidence.py",
+      "type": "test",
+      "group": "pipeline",
+      "path": "workflow/tests/test_normal_evidence.py",
       "description": "Test module",
       "size": 1,
       "degree": 1
@@ -14685,6 +14696,12 @@
     },
     {
       "source": "workflow__tests__test_no_future_imports_in_scripts_py",
+      "target": "workflow__tests",
+      "type": "contained_in",
+      "label": ""
+    },
+    {
+      "source": "workflow__tests__test_normal_evidence_py",
       "target": "workflow__tests",
       "type": "contained_in",
       "label": ""
