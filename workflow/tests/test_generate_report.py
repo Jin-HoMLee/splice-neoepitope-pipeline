@@ -475,6 +475,49 @@ class TestLoadReportTsv:
         assert jf.iloc[0]["sample_id"] == "S1"
         assert jf.iloc[0]["sample_type"] == "Primary Tumor"
 
+    @pytest.mark.parametrize("case", ["mixed", "totals-only", "legacy"])
+    def test_origin_projection_contains_only_sample_metrics(self, tmp_path, case):
+        """Origin-table contract: show sample counts while retaining patient totals in TSV."""
+        from pathlib import Path
+
+        fixture_root = (
+            Path(__file__).resolve().parents[2]
+            / "research/experiments/issue_1162_star_container"
+        )
+        origins = []
+        for source, sample_id in [("star_off", "SRR9143066_test"),
+                                  ("hisat2_off", "all tumor samples")]:
+            junctions = pd.read_csv(fixture_root / source / "novel_junctions.tsv", sep="\t")
+            counts = junctions["junction_origin"].value_counts()
+            origins.append({
+                "sample_id": sample_id, "sample_type": "Primary Tumor",
+                "unannotated": len(junctions),
+                "normal_shared": int(counts["normal_shared"]),
+                "gtex_pantissue_shared": int(counts["gtex_pantissue_shared"]),
+                "tumor_exclusive": int(counts["tumor_exclusive"]),
+            })
+        path = tmp_path / "report.tsv"
+        _build_report_tsv(
+            "public-chr22", pd.DataFrame(origins) if case != "totals-only" else pd.DataFrame(),
+            pd.DataFrame(), None, path, 0.5, None,
+            junction_filter_stats_tsv=(
+                fixture_root / "star_off/junction_filter_stats.tsv"
+                if case != "legacy" else None
+            ),
+        )
+        original_bytes = path.read_bytes()
+        projected = _load_report_tsv(path)["junction_filtering"]
+        expected = [] if case == "totals-only" else [
+            {"sample_id": "SRR9143066_test", "sample_type": "Primary Tumor",
+             "unannotated": 388, "normal_shared": 28,
+             "gtex_pantissue_shared": 41, "tumor_exclusive": 319},
+            {"sample_id": "all tumor samples", "sample_type": "Primary Tumor",
+             "unannotated": 155, "normal_shared": 4,
+             "gtex_pantissue_shared": 29, "tumor_exclusive": 122},
+        ]
+        assert projected.to_dict("records") == expected
+        assert path.read_bytes() == original_bytes
+
     def test_mhc_prediction_counts_loaded_as_ints(self, tmp_path):
         loaded = self._write_round_trip(tmp_path)
         mp = loaded["mhc_prediction"]
