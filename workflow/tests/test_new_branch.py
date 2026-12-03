@@ -14,6 +14,10 @@ import subprocess
 import tempfile
 from pathlib import Path
 
+import pytest
+
+pytestmark = pytest.mark.usefixtures("posix_shell")
+
 SCRIPT = Path(__file__).resolve().parents[2] / "scripts" / "new_branch.sh"
 
 # A stub `gh`: for `api graphql` it cats $NEW_BRANCH_GH_FIXTURE; anything else errors

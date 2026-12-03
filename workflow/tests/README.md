@@ -2,7 +2,30 @@
 
 Unit + snapshot tests for the pipeline's Python helpers and Snakemake rule shell commands.
 
-## Test venv setup (one-time per clone)
+## Supported test environments
+
+The reference gate is [`pipeline-pytest`](../../.github/workflows/tests.yml) on
+Ubuntu with Python 3.11. Use a POSIX host with `bash` and `jq` on `PATH` for local
+shell integration tests. On Windows, use a checkout and Linux Python inside a
+Linux environment such as WSL to run those tests; Git Bash with native Windows
+Python is not equivalent.
+
+Native Windows Python can run the portable tests, but this is not a substitute
+for the Linux gate. Pytest reports skips for the ready-queue, branch and status
+shell suites and the four Bash cases that execute the uniqueness preflight.
+Those tests require POSIX shell paths or executable fixtures; the pure Python
+uniqueness tests still run. From the project root in PowerShell:
+
+```powershell
+uv venv --python 3.14.4 workflow/tests/.venv
+uv pip install --python workflow/tests/.venv/Scripts/python.exe -r workflow/tests/requirements-test.txt
+workflow/tests/.venv/Scripts/python.exe -X utf8 -m pytest workflow/tests/ -q -rs
+```
+
+`-X utf8` avoids Windows locale-dependent decoding and `-rs` lists the skip
+reasons. This guidance covers tests, not running the pipeline on native Windows.
+
+## POSIX test venv setup (one-time per clone)
 
 The test runner is a pyenv-managed Python venv separate from the workflow's `snakemake` conda env. The two envs cooperate at run time: the venv provides `pytest` + test deps, and the activated conda env puts the `snakemake` binary on PATH for tests that invoke it via subprocess (e.g. [test_alignment_star_command.py](test_alignment_star_command.py)).
 
@@ -27,10 +50,10 @@ uv pip install --python workflow/tests/.venv/bin/python -r workflow/tests/requir
 
 Only the two per-clone pyenv venvs move to `uv`. The `snakemake` conda env and the per-rule `--use-conda` envs (`workflow/envs/*.yaml`) are unchanged - `uv` operates on the pip/PyPI side and does not touch conda's binary solver.
 
-## Running tests
+## Running tests on POSIX
 
 ```bash
-# Tests that don't invoke snakemake: venv alone is enough
+# Without Snakemake: install the test dependencies and have bash and jq on PATH
 workflow/tests/.venv/bin/python -m pytest workflow/tests/ -v
 
 # Tests that invoke snakemake as a subprocess (e.g. the star_align snapshot
