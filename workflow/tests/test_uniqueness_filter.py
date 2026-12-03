@@ -192,6 +192,7 @@ def _run_preflight(tmp_path, help_output, help_exit):
     ).returncode
 
 
+@pytest.mark.usefixtures("posix_shell")
 def test_preflight_survives_a_samtools_whose_help_exits_nonzero(tmp_path):
     """The regression this guard exists for.
 
@@ -203,10 +204,12 @@ def test_preflight_survives_a_samtools_whose_help_exits_nonzero(tmp_path):
     assert _run_preflight(tmp_path, "  -e, --expr STR   filter expression", 1) == 0
 
 
+@pytest.mark.usefixtures("posix_shell")
 def test_preflight_passes_when_samtools_supports_expr_and_exits_zero(tmp_path):
     assert _run_preflight(tmp_path, "  -e, --expr STR   filter expression", 0) == 0
 
 
+@pytest.mark.usefixtures("posix_shell")
 @pytest.mark.parametrize("help_exit", [0, 1])
 def test_preflight_aborts_on_a_samtools_without_expr(tmp_path, help_exit):
     """The gate must still fire for a genuinely too-old binary - regardless of its

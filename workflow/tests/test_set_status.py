@@ -28,6 +28,8 @@ from pathlib import Path
 
 import pytest
 
+pytestmark = pytest.mark.usefixtures("posix_shell")
+
 SCRIPT = Path(__file__).resolve().parents[2] / "scripts" / "pm" / "set_status.sh"
 
 # Canonical Status-name -> option-id map for board #9 (the assertion target -
