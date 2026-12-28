@@ -4,8 +4,13 @@ Unit + snapshot tests for the pipeline's Python helpers and Snakemake rule shell
 
 ## Supported test environments
 
-The reference gate is [`pipeline-pytest`](../../.github/workflows/tests.yml) on
-Ubuntu with Python 3.11. Use a POSIX host with `bash` and `jq` on `PATH` for local
+[CI](../../.github/workflows/tests.yml) runs two separate pipeline jobs on Ubuntu with Python 3.11:
+
+- `pipeline-pytest` runs the full suite with `requirements-test.txt`. It does not install Snakemake, so command tests can skip. Tests that need unavailable data can also skip.
+- `pipeline-snakemake-dry-run` keeps the GPU overlay dry run and uses Snakemake 8.30.0 for **Check rendered alignment commands without skips**. That step runs [STAR](test_alignment_star_command.py), [HISAT2](test_alignment_hisat2_command.py) and [uniqueness filtering](test_alignment_uniqueness_filter.py) separately. Each module must report at least one test in pytest's JUnit XML and all must pass. The fixtures use temporary placeholders to inspect printed commands, not to run aligners or validate biological results.
+
+The no-skip requirement applies only to that CI step. Locally, Snakemake remains optional.
+Use a POSIX host with `bash` and `jq` on `PATH` for local
 shell integration tests. On Windows, use a checkout and Linux Python inside a
 Linux environment such as WSL to run those tests; Git Bash with native Windows
 Python is not equivalent.
