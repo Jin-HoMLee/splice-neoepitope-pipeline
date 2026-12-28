@@ -18,8 +18,8 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Install Snakemake
-        run: pip install "snakemake==8.30.0"
+      - name: Install Snakemake and pytest
+        run: pip install "snakemake==8.30.0" "pytest>=8.0"
 
       - name: Create placeholder input files
         run: |
@@ -35,6 +35,45 @@ jobs:
           snakemake -n \
             --configfile config/config.yaml config/gpu_config.yaml \
             --config samples_tsv=config/samples/patient_001_test.tsv
+
+      - name: Check rendered alignment commands without skips
+        shell: python
+        run: |
+          import shutil
+          import subprocess
+          import sys
+          import tempfile
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          if not shutil.which("snakemake"):
+              sys.exit("Alignment command checks need snakemake on PATH")
+
+          # Separate reports prevent a busy module from masking an empty one.
+          for module in (
+              "workflow/tests/test_alignment_star_command.py",
+              "workflow/tests/test_alignment_hisat2_command.py",
+              "workflow/tests/test_alignment_uniqueness_filter.py",
+          ):
+              with tempfile.TemporaryDirectory() as tmp:
+                  report = Path(tmp) / "results.xml"
+                  result = subprocess.run([
+                      sys.executable, "-m", "pytest", "-v", "-rs", module,
+                      f"--junitxml={report}",
+                  ])
+                  try:
+                      cases = ET.parse(report).findall(".//testcase")
+                  except (OSError, ET.ParseError) as exc:
+                      sys.exit(f"{module}: cannot read pytest report: {exc}")
+                  if not cases:
+                      sys.exit(f"{module}: no test cases reported (pytest exit {result.returncode})")
+                  for case in cases:
+                      for outcome in ("skipped", "error", "failure"):
+                          problem = case.find(outcome)
+                          if problem is not None:
+                              sys.exit(f"{module}::{case.get('name')} {outcome}: {problem.get('message')}")
+                  if result.returncode:
+                      sys.exit(f"{module}: pytest exited with {result.returncode}")
 
   pipeline-pytest:
     runs-on: ubuntu-latest
