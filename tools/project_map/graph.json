@@ -151,6 +151,16 @@
       "degree": 0
     },
     {
+      "id": "app__tests__test_demo_views_py",
+      "label": "test_demo_views.py",
+      "type": "test",
+      "group": "project",
+      "path": "app/tests/test_demo_views.py",
+      "description": "Test module",
+      "size": 1,
+      "degree": 0
+    },
+    {
       "id": "assets",
       "label": "assets",
       "type": "dir",
