@@ -98,17 +98,25 @@ section = st.radio(
 
 if section == "Overview":
     st.header("Pipeline overview and filtering funnel")
-    cols = st.columns(4)
-    for column, (label, value) in zip(cols, [("Raw junctions", 124), ("Tumor-exclusive", 38), ("Translated peptides", 16), ("Illustrative presenters", 6)]):
-        column.metric(label, value)
     scope, depth_view, display = st.columns(3)
     with scope:
-        st.selectbox("Evidence scope", ["All evidence", "Tumor arm", "Normal arm"])
+        st.selectbox("Evidence scope", ["All evidence"], disabled=True)
     with depth_view:
-        st.selectbox("Depth view", ["10 reads · recommended", "5 reads · sensitivity"])
+        st.selectbox("Depth view", [f"{data['provenance']['depth']} reads · demo"], disabled=True)
     with display:
-        st.selectbox("Display", ["Counts", "Percent of raw"])
-    st.bar_chart(data["funnel"], x="stage", y="count", horizontal=True, color="#570df8")
+        percent = st.selectbox("Display", ["Counts", "Percent of raw"]) == "Percent of raw"
+    st.caption("The demo has one evidence scope and one depth setting. Display changes junction units only.")
+    counts = {row["stage"]: row["count"] for row in data["funnel"]}
+    raw = counts["junctions raw"]
+    if percent and not raw:
+        st.info("Not available: no raw junctions.")
+    else:
+        for key, label in [("junctions raw", "Raw junctions"), ("above depth", "Above depth"),
+                           ("tumor-exclusive", "Tumor-exclusive")]:
+            fraction = counts[key] / raw if raw else 0.0
+            value = f"{round(fraction * 100, 1):g}%" if percent else str(counts[key])
+            st.progress(fraction, text=f"{label}: {value}")
+    st.write(f"Peptides: {counts['peptides']} · Top presenters: {counts['top presenters']} (counts only)")
     selected_stage = st.selectbox("Inspect stage", [row["stage"] for row in data["funnel"]])
     stage = next(row for row in data["funnel"] if row["stage"] == selected_stage)
     st.markdown(f'<div class="safe"><b>{selected_stage}</b><br>Rule: <code>{stage["rule"]}</code><br>Artifact: <code>{stage["artifact"]}</code></div>', unsafe_allow_html=True)
@@ -152,8 +160,15 @@ elif section == "3D structure":
 
 elif section == "Provenance":
     st.header("Provenance explorer")
-    st.json({"metadata": metadata, "provenance": data["provenance"]})
-    tabs = st.tabs(["Output manifest", "Effective config", "Exact command", "Environment"])
+    st.write(f"Synthetic example: {metadata['run_id']}")
+    st.caption("Example revision, not the current checkout")
+    st.code(data["provenance"]["code_revision"], language=None)
+    st.caption("Bundled app/demo/demo.json · SHA-256 verified against manifest.json")
+    st.code(data["verified_sha256"], language=None)
+    st.write("The checksum identifies the file, not a pipeline run. No command was recorded.")
+    with st.expander("Example metadata"):
+        st.json({"metadata": metadata, "provenance": data["provenance"]})
+    tabs = st.tabs(["Output manifest", "Effective config", "Environment"])
     with tabs[0]:
         st.dataframe([
             {"artifact": "junctions", "path": "results/demo-v2/junctions/novel_junctions.tsv", "state": "synthetic"},
@@ -163,17 +178,16 @@ elif section == "Provenance":
     with tabs[1]:
         st.code("filtering:\n  min_junction_reads: 10\nalignment:\n  aligner: hisat2\ntcrdock:\n  enabled: false", language="yaml")
     with tabs[2]:
-        st.code("snakemake --cores 4 --use-conda --configfile config/config.yaml overlay.yaml -- results/demo-v2/reports/report.html", language="shell")
-    with tabs[3]:
         st.write("Local CPU-only · network disabled in demo · synthetic fixture")
 
 else:
     st.header("Run history · Cytoscape + ELK DAG")
     run, status = st.columns(2)
     with run:
-        st.selectbox("Run", ["demo-v2 · complete", "chr22 sensitivity · complete", "local draft · interrupted"])
+        st.selectbox("Run", [f"{metadata['run_id']} · synthetic"], disabled=True)
     with status:
-        st.selectbox("Path status", ["All paths", "Active only", "Optional only"])
+        st.selectbox("Path status", ["All paths"], disabled=True)
+    st.caption("Only one example graph is bundled. Select a step to see its connections.")
     render_dag(components)
 
 st.divider()
