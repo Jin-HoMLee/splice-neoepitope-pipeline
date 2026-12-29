@@ -34,6 +34,17 @@ assemble_branch() {
 
 # --- effectful ---------------------------------------------------------------
 
+warn_retired_type() {
+  local suggestion
+  case "$1" in
+    [sS][pP][iI][kK][eE]) suggestion="research" ;;
+    [pP][rR][oO][cC][eE][sS][sS]) suggestion="docs or chore" ;;
+    [tT][oO][oO][lL][iI][nN][gG]) suggestion="chore or build" ;;
+    *) return 0 ;;
+  esac
+  printf 'new_branch.sh: warning: %s is retired; use %s instead.\n' "$1" "$suggestion" >&2 || return 0
+}
+
 # fetch_issue <N> -> prints "title\trole1,role2\tsubTotal"
 fetch_issue() {
   local n="$1" out
@@ -101,8 +112,9 @@ done
 # --- issueless fallback: --no-issue <type> <role> <slug> --------------------
 if [ "$NO_ISSUE" -eq 1 ]; then
   # type+role are positional here; --type/--role would silently shift a slot.
-  [ -z "$TYPE_OVERRIDE" ] && [ -z "$ROLE_OVERRIDE" ] \
-    || die "--type/--role are not valid with --no-issue (type and role are positional)"
+  if [ -n "$TYPE_OVERRIDE" ] || [ -n "$ROLE_OVERRIDE" ]; then
+    die "--type/--role are not valid with --no-issue (type and role are positional)"
+  fi
   TYPE_RAW="${POSITIONAL[0]:-}"
   ROLE_RAW="${POSITIONAL[1]:-}"
   SLUG_RAW="${POSITIONAL[2]:-}"
@@ -115,6 +127,7 @@ if [ "$NO_ISSUE" -eq 1 ]; then
   SLUG=$(sanitize_slug "$SLUG_RAW")
   { [ -n "$TYPE" ] && [ -n "$ROLE" ] && [ -n "$SLUG" ]; } \
     || die "type, role, and slug must each be non-empty after sanitization"
+  warn_retired_type "$TYPE"
   BRANCH="$TYPE/$ROLE/$SLUG"
   if [ "$DRY_RUN" -eq 1 ]; then printf '%s\n' "$BRANCH"; exit 0; fi
   git fetch origin --quiet
@@ -160,6 +173,7 @@ ROLE=$(pick_role "$ROLE_OVERRIDE" "$ROLES")
 SLUG=$(sanitize_slug "$SLUG_RAW")
 [ -n "$SLUG" ] || die "slug is empty after sanitization"
 
+warn_retired_type "$TYPE"
 BRANCH=$(assemble_branch "$TYPE" "$ROLE" "$ISSUE" "$SLUG")
 
 if [ "$DRY_RUN" -eq 1 ]; then

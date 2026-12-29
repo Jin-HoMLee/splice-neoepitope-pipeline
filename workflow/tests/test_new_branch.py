@@ -98,6 +98,59 @@ def test_type_override():
     assert r.stdout.strip() == "spike/pm/issue-578-branch-helper"
 
 
+# Branch naming policy: retired types get advice only after final resolution.
+@pytest.mark.parametrize("source", ["title", "override", "no-issue"])
+@pytest.mark.parametrize("prefix, suggestion", [
+    ("SpIkE", "research"),
+    ("ProCess", "docs or chore"),
+    ("TooLing", "chore or build"),
+])
+def test_retired_type_warns_once_without_renaming(source, prefix, suggestion):
+    resolved = prefix.lower()
+    suffix = "issue-578-branch-helper"
+    if source == "title":
+        r = _run(["578", "branch-helper", "--dry-run"],
+                 title=f"{prefix}(scripts): branch-naming helper")
+    elif source == "override":
+        resolved = prefix
+        r = _run(["578", "branch-helper", "--type", prefix, "--dry-run"])
+    else:
+        suffix = "branch-helper"
+        r = _run(["--no-issue", f"{prefix}!", "pm", suffix, "--dry-run"])
+    assert r.returncode == 0, r.stderr
+    assert r.stdout == f"{resolved}/pm/{suffix}\n"
+    assert r.stderr == f"new_branch.sh: warning: {resolved} is retired; use {suggestion} instead.\n"
+
+
+@pytest.mark.parametrize("prefix", ["docs", "research", "labnotebook", "spikes", "preprocess", "tooling-kit"])
+def test_only_final_whole_type_can_warn(prefix):
+    r = _run(["578", "tooling", "--type", prefix, "--dry-run"],
+             title="spike(scripts): branch-naming helper")
+    assert r.returncode == 0, r.stderr
+    assert r.stdout == f"{prefix}/pm/issue-578-tooling\n"
+    assert r.stderr == ""
+
+
+def test_parent_advisory_survives_retired_type():
+    args = ["538", "branch-helper", "--dry-run"]
+    parent = _run(args, sub_total=3)
+    r = _run([*args, "--type", "spike"], sub_total=3)
+    assert r.returncode == 0, r.stderr
+    assert r.stdout == "spike/pm/issue-538-branch-helper\n"
+    assert r.stderr == parent.stderr + "new_branch.sh: warning: spike is retired; use research instead.\n"
+
+
+@pytest.mark.parametrize("args, error", [
+    (["578", "!!!", "--type", "process"], "slug is empty after sanitization"),
+    (["--no-issue", "tooling", "pm", "!!!"], "type, role, and slug must each be non-empty after sanitization"),
+])
+def test_invalid_slug_fails_before_type_advice(args, error):
+    r = _run([*args, "--dry-run"])
+    assert r.returncode == 1
+    assert r.stdout == ""
+    assert r.stderr == f"new_branch.sh: {error}\n"
+
+
 # --- Case 3: multi-role issue requires --role --------------------------------
 
 def test_multi_role_without_override_errors_naming_both():
