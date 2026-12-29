@@ -130,6 +130,8 @@ boundaries.
 
 ### Cloud run (full genome + TCRdock, ~4–6 hours)
 
+> **Historical example:** The project retired its Google Cloud setup on 2026-06-26. See [ADR-0002](docs/adr/0002-cloud-storage-vs-compute.md).
+
 ```bash
 bash scripts/run_cloud_gpu.sh \
     --samples config/samples/patient_001.tsv \
@@ -184,7 +186,7 @@ GPU. Disabled by default — local / CPU-only runs are unaffected.
 The predicted structure is embedded in the HTML report as an interactive
 [Mol*](https://molstar.org) 3D viewer.
 
-**Automated cloud run (recommended):**
+**Automated cloud run (retired Google Cloud setup):**
 
 ```bash
 bash scripts/run_cloud_gpu.sh --samples config/samples/patient_001.tsv --mode prod --detach
@@ -370,8 +372,8 @@ And the key tools used:
 | [`docs/installation.md`](docs/installation.md) | Full installation guide (conda, Snakemake, reference data) |
 | [`docs/data_preparation.md`](docs/data_preparation.md) | Aligner selection, FASTQ sources, sample manifest format |
 | [`docs/configuration.md`](docs/configuration.md) | Full `config/config.yaml` parameter reference |
-| [`docs/google_cloud_guide.md`](docs/google_cloud_guide.md) | GCP setup, cost estimates, GPU VM lifecycle |
-| [`docs/migration_runbook.md`](docs/migration_runbook.md) | GCP→RunPod+R2 migration plan: target stack, cost, cutover checklist |
+| [`docs/google_cloud_guide.md`](docs/google_cloud_guide.md) | Retired Google Cloud setup: cost estimates, GPU VM lifecycle |
+| [`docs/migration_runbook.md`](docs/migration_runbook.md) | Shelved RunPod migration plan: target stack, cost, cutover checklist |
 | [`research/manuscript/INTRODUCTION.md`](research/manuscript/INTRODUCTION.md) | Biological background, motivation, and study design |
 | [`research/manuscript/DISCUSSIONS.md`](research/manuscript/DISCUSSIONS.md) | Design tradeoffs, known limitations, and future directions |
 | [`docs/modernization_notes.md`](docs/modernization_notes.md) | Detailed changes from the 2015 pipeline |

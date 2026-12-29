@@ -1,6 +1,7 @@
 # Migration Runbook — GCP → RunPod + Cloudflare R2
 
-> **Status:** plan verified & green-lit (2026-06-22), **not yet executed**. Account signup + cutover are operator-gated.
+> **Status: RunPod migration shelved.** The project preserved its data on Cloudflare R2 before retiring its Google Cloud setup (see ADR-0002). The 2026-06-22 plan below is for historical reference only.
+
 > **Why now:** the GCP free 90-day $300 trial expires **~2026-07-03**. Infra is self-funded (no academic affiliation → no academic-credit/HPC routes). Usage is **bursty** (per-patient runs, VMs idle between), so the right model is **per-second GPU billing + zero-egress storage**, not an always-allocated VM.
 
 Companion bridge work on the existing GCP path (Spot toggle + `pd-balanced` disk) shipped in [#833](https://github.com/Jin-HoMLee/splice-neoepitope-pipeline/issues/833) / [PR #834](https://github.com/Jin-HoMLee/splice-neoepitope-pipeline/pull/834) — it trims burn on the remaining runway but does **not** replace the migration (provisioning model is fixed at VM create; the real lever is leaving GCP).
