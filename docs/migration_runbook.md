@@ -1,6 +1,6 @@
 # Migration Runbook — GCP → RunPod + Cloudflare R2
 
-> **Status: RunPod migration shelved.** The project preserved its data on Cloudflare R2 before retiring its Google Cloud setup ([ADR-0002](adr/0002-cloud-storage-vs-compute.md)). The 2026-06-22 plan below is for historical reference only.
+> **Status: RunPod migration shelved.** The project preserved its data on Cloudflare R2 before retiring its Google Cloud setup (see ADR-0002). The 2026-06-22 plan below is for historical reference only.
 
 > **Why now:** the GCP free 90-day $300 trial expires **~2026-07-03**. Infra is self-funded (no academic affiliation → no academic-credit/HPC routes). Usage is **bursty** (per-patient runs, VMs idle between), so the right model is **per-second GPU billing + zero-egress storage**, not an always-allocated VM.
 
