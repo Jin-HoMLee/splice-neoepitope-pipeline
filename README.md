@@ -62,7 +62,7 @@ cancer immunotherapy.
 This pipeline identifies those junctions from RNA-seq data, filters them against the
 matched normal sample, and predicts which resulting peptides are presented by MHC class I molecules.
 
-> For full biological background and study design, see [`docs/INTRODUCTION.md`](docs/INTRODUCTION.md).
+> For full biological background and study design, see [`research/manuscript/INTRODUCTION.md`](research/manuscript/INTRODUCTION.md).
 
 ---
 
@@ -299,8 +299,7 @@ splice-neoepitope-pipeline/
 ├── scripts/
 │   ├── prepare_test_data.sh          # One-time: download chr22 test data
 │   ├── run_cloud_gpu.sh              # Automated CPU→GPU cloud lifecycle
-│   ├── setup_cloud.sh                # CPU VM setup (conda, snakemake)
-│   └── setup_tcrdock_vm.sh           # GPU VM setup (Docker, TCRdock image)
+│   └── setup_vm.sh                   # Consolidated pipeline and TCRdock VM setup
 ├── docker/
 │   └── Dockerfile.pipeline           # TCRdock image (CUDA 11.8 + AlphaFold)
 ├── workflow/
@@ -329,16 +328,17 @@ splice-neoepitope-pipeline/
 │       ├── run_tcrdock.py
 │       └── generate_report.py
 ├── docs/
-│   ├── INTRODUCTION.md               # Biological background and study design
-│   ├── DISCUSSIONS.md                # Design tradeoffs and future directions
 │   ├── google_cloud_guide.md         # GCP setup, cost guide, GPU run instructions
 │   ├── migration_runbook.md          # GCP→RunPod+R2 migration plan (cost, cutover)
 │   ├── installation.md               # Full installation guide
 │   ├── data_preparation.md           # Aligner selection, FASTQ sources, manifest format
 │   ├── configuration.md              # Full config.yaml parameter reference
-│   └── modernization_notes.md        # Changes from the 2015 pipeline
-└── resources/
-    └── README.md                     # Reference data download instructions
+│   ├── modernization_notes.md        # Changes from the 2015 pipeline
+│   └── resources.md                  # Reference data download instructions
+└── research/
+    └── manuscript/
+        ├── INTRODUCTION.md           # Biological background and study design
+        └── DISCUSSIONS.md            # Design tradeoffs and future directions
 ```
 
 ---
@@ -372,6 +372,6 @@ And the key tools used:
 | [`docs/configuration.md`](docs/configuration.md) | Full `config/config.yaml` parameter reference |
 | [`docs/google_cloud_guide.md`](docs/google_cloud_guide.md) | GCP setup, cost estimates, GPU VM lifecycle |
 | [`docs/migration_runbook.md`](docs/migration_runbook.md) | GCP→RunPod+R2 migration plan: target stack, cost, cutover checklist |
-| [`docs/INTRODUCTION.md`](docs/INTRODUCTION.md) | Biological background, motivation, and study design |
-| [`docs/DISCUSSIONS.md`](docs/DISCUSSIONS.md) | Design tradeoffs, known limitations, and future directions |
+| [`research/manuscript/INTRODUCTION.md`](research/manuscript/INTRODUCTION.md) | Biological background, motivation, and study design |
+| [`research/manuscript/DISCUSSIONS.md`](research/manuscript/DISCUSSIONS.md) | Design tradeoffs, known limitations, and future directions |
 | [`docs/modernization_notes.md`](docs/modernization_notes.md) | Detailed changes from the 2015 pipeline |
