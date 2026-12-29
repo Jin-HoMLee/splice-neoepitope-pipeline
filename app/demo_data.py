@@ -35,4 +35,6 @@ def load_demo(path: Path = DEMO_PATH) -> Dict[str, Any]:
     for key in ("funnel", "origins", "candidates", "provenance"):
         if key not in payload:
             raise DemoFixtureError(f"demo fixture is missing {key}")
+    if path == DEMO_PATH:
+        payload["verified_sha256"] = observed
     return payload

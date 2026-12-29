@@ -99,7 +99,9 @@ mhcflurry:
   hla_c_weight: 0.5         # weight for HLA-C in genotype_presentation_score (A/B = 1.0)
 ```
 
-`Class1PresentationPredictor.predict()` is called once with all patient alleles as a genotype (≤6) for best-allele predictions, then independently per allele to recover per-allele scores. The `best_allele` column in `mhc_presentation.tsv` is the best presenter for that peptide across the patient's HLA-A/B/C genotype. Per-allele scores are combined into `genotype_presentation_score` using the complementary-probability formula weighted by locus expression levels (`hla_c_weight` controls the HLA-C contribution; default 0.5 reflects ~50% lower surface density of HLA-C relative to HLA-A/B).
+`Class1PresentationPredictor.predict()` is called once with all patient alleles as a genotype (≤6) for best-allele predictions, then independently per allele to recover per-allele scores. The `best_allele` column in `mhcflurry/presentation.tsv` is the best presenter for that peptide across the patient's HLA-A/B/C genotype. Per-allele scores are combined into `genotype_presentation_score` using the complementary-probability formula weighted by locus expression levels (`hla_c_weight` controls the HLA-C contribution; default 0.5 reflects ~50% lower surface density of HLA-C relative to HLA-A/B).
+
+The report reads `mhcflurry/presentation_calibrated.tsv`. See the [README output map](../README.md#output) for the report files and optional structure outputs.
 
 ---
 

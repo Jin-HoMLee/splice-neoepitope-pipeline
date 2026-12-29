@@ -252,34 +252,34 @@ See [`docs/configuration.md`](docs/configuration.md) for the full parameter refe
 
 ## Output
 
-All outputs are written to `results/{patient_id}/`:
+With the default `output.results_dir`, a fictional patient ID `demo-A` puts the
+following files under `results/demo-A/`. Start with the three standard report files:
 
-```
-results/
-└── {patient_id}/
-    ├── alignment/
-    │   ├── manifest.tsv              # Sample manifest (file_id → sample_type)
-    │   └── {sample}/
-    │       └── raw_junctions.tsv     # Junction read counts from aligner
-    ├── hla_typing/                   # (when hla.enabled: true)
-    │   ├── {sample}/
-    │   │   └── {sample}_result.tsv   # Per-sample OptiType output
-    │   ├── alleles.tsv               # Aggregated patient HLA-A/B/C alleles
-    │   └── hla_qc.tsv                # Per-locus source, read counts, discrepancies
-    ├── junctions/
-    │   └── novel_junctions.tsv       # Classified junctions (tumor_exclusive | normal_shared)
-    ├── contigs/
-    │   └── contigs.fa                # 50 nt FASTA contigs (tumor_exclusive only)
-    ├── peptides/
-    │   └── peptides.tsv              # Junction-spanning 9-mers
-    ├── predictions/
-    │   ├── mhc_presentation.tsv      # MHCflurry results (one row per peptide, best allele)
-    │   └── tcrdock/                  # (when TCRdock is enabled)
-    │       ├── top_candidate.pdb     # Predicted TCR-pMHC ternary complex
-    │       └── docking_scores.tsv    # pLDDT/PAE quality metrics
-    └── reports/
-        └── report.html               # Summary report (+ Mol* 3D viewer when TCRdock enabled)
-```
+| What you need | File relative to the patient folder |
+| --- | --- |
+| Read the report | `reports/report.html` |
+| Check the run summary | `reports/report.tsv` |
+| Review the top presenters | `reports/report_top_candidates.tsv` |
+
+The report reads `mhcflurry/presentation_calibrated.tsv`. The earlier
+`mhcflurry/presentation.tsv` contains the original presentation scores and
+`best_allele`. See the [configuration guide](docs/configuration.md) for score definitions.
+
+Other useful files in the same folder:
+
+- Sample manifest and read counts: `alignment/manifest.tsv` and `alignment/{sample}/raw_junctions.tsv`.
+- Classified junctions and assembled contigs: `junctions/novel_junctions.tsv` and `contigs/contigs.fa`.
+- Translated peptides: `peptides/peptides.tsv`; with proteome filtering, `peptides/peptides_novel.tsv` contains the retained peptides.
+- With HLA typing enabled: `hla_typing/{sample}/{sample}_result.tsv`, `hla_typing/alleles.tsv` and `hla_typing/hla_qc.tsv`.
+
+<details>
+<summary>Optional structure files (TCRdock)</summary>
+
+These files are absent by default. With `tcrdock.enabled: true`, look for
+`reports/report_3d_structure.tsv`, `tcrdock/top_candidate.pdb` and
+`tcrdock/docking_scores.tsv`.
+
+</details>
 
 ---
 
