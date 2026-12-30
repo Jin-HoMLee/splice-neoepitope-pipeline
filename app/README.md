@@ -28,6 +28,23 @@ app/.venv/bin/streamlit run app/streamlit_app.py --server.address 127.0.0.1
 
 The demo is read-only. Configure mode validates and previews; it does not launch Snakemake in Phase 0.
 
+### Windows: `demo fixture checksum mismatch` after an update
+
+Git can leave CRLF line endings in `app/demo/demo.json` even when `git status`
+is clean. The demo checksum checks the exact file bytes, including line endings.
+
+Leave the original checkout and its staged and unstaged edits intact. From the
+repository root, create a fresh checkout of the same revision in a new sibling
+folder (this requires extra disk space):
+
+```bash
+git worktree add --detach ../splice-demo HEAD
+cd ../splice-demo
+```
+
+Run the demo from the new checkout. Git writes the bundled file with LF line
+endings there. Keep the original checksum and leave the demo file unedited.
+
 ## Test
 
 ```bash
