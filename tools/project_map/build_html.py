@@ -79,9 +79,9 @@ def build():
             print(f"Error: {label} not found at {path}{hint}")
             return 1
 
-    graph_data = json.loads(JSON_PATH.read_text())
-    d3_src = D3_PATH.read_text()
-    html = HTML_PATH.read_text()
+    graph_data = json.loads(JSON_PATH.read_text(encoding="utf-8"))
+    d3_src = D3_PATH.read_text(encoding="utf-8")
+    html = HTML_PATH.read_text(encoding="utf-8")
 
     if "</head>" not in html:
         print("Error: no </head> in HTML — cannot embed")
@@ -110,13 +110,13 @@ def build():
                   + json.dumps(graph_data) + "</script>\n")
     html = html.replace("</head>", data_block + "</head>", 1)
 
-    HTML_PATH.write_text(html)
+    HTML_PATH.write_text(html, encoding="utf-8", newline="\n")
 
     size_kb = len(html.encode("utf-8")) / 1024
-    print(f"✅ Built {HTML_PATH.name} ({size_kb:.1f} KB) — fully self-contained, no network needed")
+    print(f"Built {HTML_PATH.name} ({size_kb:.1f} KB) - fully self-contained, no network needed")
     print(f"   {len(graph_data['nodes'])} nodes, {len(graph_data['edges'])} edges + inlined D3 v7")
     if n_data > 1:
-        print(f"   collapsed {n_data} duplicate data block(s) → 1")
+        print(f"   collapsed {n_data} duplicate data block(s) to 1")
     if n_cdn:
         print("   replaced d3js.org CDN <script> with vendored D3")
     if n_fns:
