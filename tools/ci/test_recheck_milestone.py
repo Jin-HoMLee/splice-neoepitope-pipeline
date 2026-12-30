@@ -70,9 +70,17 @@ class TestOpenMilestones:
         with pytest.raises(pytest.skip.Exception, match="no open milestones to check"):
             open_milestone_numbers()
 
+    @staticmethod
+    def _require_nonempty_or_error():
+        # A stray skip would otherwise bypass both assertions and pytest.raises.
+        try:
+            return open_milestone_numbers()
+        except pytest.skip.Exception as exc:
+            pytest.fail(f"unexpected milestone skip: {exc}")
+
     def test_all_open_numbers_are_returned(self, monkeypatch):
         monkeypatch.setattr(rm, "gh", lambda *args: [{"number": 41}, {"number": 72}])
-        assert open_milestone_numbers() == [41, 72]
+        assert self._require_nonempty_or_error() == [41, 72]
 
     def test_api_failure_is_not_a_skip(self, monkeypatch):
         def denied(*args):
@@ -80,12 +88,12 @@ class TestOpenMilestones:
 
         monkeypatch.setattr(rm, "gh", denied)
         with pytest.raises(subprocess.CalledProcessError):
-            open_milestone_numbers()
+            self._require_nonempty_or_error()
 
     def test_empty_object_is_not_an_empty_list(self, monkeypatch):
         monkeypatch.setattr(rm, "gh", lambda *args: {})
         with pytest.raises(AssertionError, match="expected a milestone list"):
-            open_milestone_numbers()
+            self._require_nonempty_or_error()
 
 
 class TestParseMilestoneTitle:

@@ -49,7 +49,7 @@ jobs:
         # run_graphql_with_retry, Issue #771) absorbs transient blips on the live
         # path; the REQUIRES_LIVE_GH guard skips cleanly if project scope is absent.
         # Show full skip reasons even when verbose test names fill the line.
-        run: pytest tools/ci/ -v -rs -m live
+        run: pytest tools/ci/ -v -rfEs -m live
         env:
           # PAT with `read:project` scope — live tests resolve project items via
           # GraphQL, which the default repo-scoped GITHUB_TOKEN cannot read.

@@ -213,12 +213,6 @@ jobs:
           pytest tools/news/ -v
           pytest tools/project_map/ -v
           pytest scripts/tests/ -v -m "not live"
-        env:
-          # PAT with `read:project` scope; integration tests that resolve
-          # project items via GraphQL need this scope (the default
-          # GITHUB_TOKEN is repo-scoped only and cannot read Projects v2).
-          # Board access probes belong to live test setup, not collection.
-          GH_TOKEN: ${{ secrets.GH_PROJECT_TOKEN }}
 
   pipeline-conda-env-solve:
     # Catch conda solver regressions (e.g. the bioconda libdeflate/htslib
