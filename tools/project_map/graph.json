@@ -1,174 +1,228 @@
 {
   "nodes": [
     {
+      "id": "app",
+      "label": "app",
+      "type": "dir",
+      "group": "infrastructure",
+      "path": "app",
+      "size": 8,
+      "degree": 12
+    },
+    {
       "id": "app__README_md",
       "label": "README.md",
       "type": "doc",
-      "group": "project",
+      "group": "infrastructure",
       "path": "app/README.md",
       "description": "Documentation",
       "size": 1,
-      "degree": 0
+      "degree": 1
     },
     {
       "id": "app____init___py",
       "label": "__init__.py",
       "type": "script",
-      "group": "project",
+      "group": "infrastructure",
       "path": "app/__init__.py",
       "description": "Python/shell script",
       "size": 2,
-      "degree": 0
+      "degree": 1
     },
     {
       "id": "app__command_builder_py",
       "label": "command_builder.py",
       "type": "script",
-      "group": "project",
+      "group": "infrastructure",
       "path": "app/command_builder.py",
       "description": "Python/shell script",
       "size": 2,
-      "degree": 0
+      "degree": 1
+    },
+    {
+      "id": "app__components",
+      "label": "components",
+      "type": "dir",
+      "group": "infrastructure",
+      "path": "app/components",
+      "size": 0,
+      "degree": 2
+    },
+    {
+      "id": "app__components__cytoscape_elk",
+      "label": "cytoscape_elk",
+      "type": "dir",
+      "group": "infrastructure",
+      "path": "app/components/cytoscape_elk",
+      "size": 0,
+      "degree": 2
+    },
+    {
+      "id": "app__components__cytoscape_elk__frontend",
+      "label": "frontend",
+      "type": "dir",
+      "group": "infrastructure",
+      "path": "app/components/cytoscape_elk/frontend",
+      "size": 1,
+      "degree": 2
     },
     {
       "id": "app__components__cytoscape_elk__frontend__package_json",
       "label": "package.json",
       "type": "config",
-      "group": "project",
+      "group": "infrastructure",
       "path": "app/components/cytoscape_elk/frontend/package.json",
       "description": "Configuration file",
       "size": 1,
-      "degree": 0
+      "degree": 1
     },
     {
       "id": "app__config_contract_py",
       "label": "config_contract.py",
       "type": "script",
-      "group": "project",
+      "group": "infrastructure",
       "path": "app/config_contract.py",
       "description": "Python/shell script",
       "size": 2,
-      "degree": 0
+      "degree": 1
     },
     {
       "id": "app__dag_component_py",
       "label": "dag_component.py",
       "type": "script",
-      "group": "project",
+      "group": "infrastructure",
       "path": "app/dag_component.py",
       "description": "Python/shell script",
       "size": 2,
-      "degree": 0
+      "degree": 1
+    },
+    {
+      "id": "app__demo",
+      "label": "demo",
+      "type": "dir",
+      "group": "infrastructure",
+      "path": "app/demo",
+      "size": 2,
+      "degree": 3
     },
     {
       "id": "app__demo__demo_json",
       "label": "demo.json",
       "type": "data",
-      "group": "project",
+      "group": "infrastructure",
       "path": "app/demo/demo.json",
       "description": "Tabular data",
       "size": 1,
-      "degree": 0
+      "degree": 1
     },
     {
       "id": "app__demo__manifest_json",
       "label": "manifest.json",
       "type": "data",
-      "group": "project",
+      "group": "infrastructure",
       "path": "app/demo/manifest.json",
       "description": "Tabular data",
       "size": 1,
-      "degree": 0
+      "degree": 1
     },
     {
       "id": "app__demo_data_py",
       "label": "demo_data.py",
       "type": "script",
-      "group": "project",
+      "group": "infrastructure",
       "path": "app/demo_data.py",
       "description": "Python/shell script",
       "size": 2,
-      "degree": 0
+      "degree": 1
     },
     {
       "id": "app__requirements_txt",
       "label": "requirements.txt",
       "type": "config",
-      "group": "project",
+      "group": "infrastructure",
       "path": "app/requirements.txt",
       "description": "Configuration file",
       "size": 1,
-      "degree": 0
+      "degree": 1
     },
     {
       "id": "app__streamlit_app_py",
       "label": "streamlit_app.py",
       "type": "script",
-      "group": "project",
+      "group": "infrastructure",
       "path": "app/streamlit_app.py",
       "description": "Python/shell script",
       "size": 2,
-      "degree": 0
+      "degree": 1
+    },
+    {
+      "id": "app__tests",
+      "label": "tests",
+      "type": "dir",
+      "group": "infrastructure",
+      "path": "app/tests",
+      "size": 6,
+      "degree": 7
     },
     {
       "id": "app__tests__test_command_builder_py",
       "label": "test_command_builder.py",
       "type": "test",
-      "group": "project",
+      "group": "infrastructure",
       "path": "app/tests/test_command_builder.py",
       "description": "Test module",
       "size": 1,
-      "degree": 0
+      "degree": 1
     },
     {
       "id": "app__tests__test_config_contract_py",
       "label": "test_config_contract.py",
       "type": "test",
-      "group": "project",
+      "group": "infrastructure",
       "path": "app/tests/test_config_contract.py",
       "description": "Test module",
       "size": 1,
-      "degree": 0
+      "degree": 1
     },
     {
       "id": "app__tests__test_dag_component_py",
       "label": "test_dag_component.py",
       "type": "test",
-      "group": "project",
+      "group": "infrastructure",
       "path": "app/tests/test_dag_component.py",
       "description": "Test module",
       "size": 1,
-      "degree": 0
+      "degree": 1
     },
     {
       "id": "app__tests__test_demo_data_py",
       "label": "test_demo_data.py",
       "type": "test",
-      "group": "project",
+      "group": "infrastructure",
       "path": "app/tests/test_demo_data.py",
       "description": "Test module",
       "size": 1,
-      "degree": 0
+      "degree": 1
     },
     {
       "id": "app__tests__test_demo_views_py",
       "label": "test_demo_views.py",
       "type": "test",
-      "group": "project",
+      "group": "infrastructure",
       "path": "app/tests/test_demo_views.py",
       "description": "Test module",
       "size": 1,
-      "degree": 0
+      "degree": 1
     },
     {
       "id": "app__tests__verify_embedded_py",
       "label": "verify_embedded.py",
       "type": "test",
-      "group": "project",
+      "group": "infrastructure",
       "path": "app/tests/verify_embedded.py",
       "description": "Test module",
       "size": 1,
-      "degree": 0
+      "degree": 1
     },
     {
       "id": "assets",
@@ -1580,7 +1634,7 @@
       "description": "GCP orchestration, CI toolchain, release polling, Docker, project management scripts",
       "children": [],
       "size": 5,
-      "degree": 4
+      "degree": 5
     },
     {
       "id": "models",
@@ -5933,6 +5987,16 @@
       "degree": 7
     },
     {
+      "id": "rule__apply_calibrator",
+      "label": "apply_calibrator",
+      "type": "rule",
+      "group": "pipeline",
+      "path": "workflow/rules/mhc_affinity.smk",
+      "description": "Snakemake rule in workflow/rules/mhc_affinity.smk",
+      "size": 3,
+      "degree": 5
+    },
+    {
       "id": "rule__assemble_contigs",
       "label": "assemble_contigs",
       "type": "rule",
@@ -5950,6 +6014,16 @@
         "reference"
       ],
       "degree": 8
+    },
+    {
+      "id": "rule__assemble_contigs_wide",
+      "label": "assemble_contigs_wide",
+      "type": "rule",
+      "group": "pipeline",
+      "path": "workflow/rules/ms_search_db.smk",
+      "description": "Snakemake rule in workflow/rules/ms_search_db.smk",
+      "size": 3,
+      "degree": 6
     },
     {
       "id": "rule__build_reference_junctions",
@@ -6002,6 +6076,16 @@
       "degree": 2
     },
     {
+      "id": "rule__download_gtex_pan_tissue_bed",
+      "label": "download_gtex_pan_tissue_bed",
+      "type": "rule",
+      "group": "pipeline",
+      "path": "workflow/rules/download.smk",
+      "description": "Snakemake rule in workflow/rules/download.smk",
+      "size": 3,
+      "degree": 2
+    },
+    {
       "id": "rule__download_human_proteome",
       "label": "download_human_proteome",
       "type": "rule",
@@ -6044,6 +6128,16 @@
       "degree": 3
     },
     {
+      "id": "rule__download_rmsk_chrom",
+      "label": "download_rmsk_chrom",
+      "type": "rule",
+      "group": "pipeline",
+      "path": "workflow/rules/download.smk",
+      "description": "Snakemake rule in workflow/rules/download.smk",
+      "size": 3,
+      "degree": 2
+    },
+    {
       "id": "rule__download_vdjdb_release",
       "label": "download_vdjdb_release",
       "type": "rule",
@@ -6062,6 +6156,16 @@
         "tcrdock"
       ],
       "degree": 4
+    },
+    {
+      "id": "rule__emit_orf_fasta",
+      "label": "emit_orf_fasta",
+      "type": "rule",
+      "group": "pipeline",
+      "path": "workflow/rules/ms_search_db.smk",
+      "description": "Snakemake rule in workflow/rules/ms_search_db.smk",
+      "size": 3,
+      "degree": 5
     },
     {
       "id": "rule__fetch_vdjdb_panel",
@@ -6105,7 +6209,7 @@
         "reference",
         "filtering"
       ],
-      "degree": 7
+      "degree": 8
     },
     {
       "id": "rule__generate_report",
@@ -6225,7 +6329,7 @@
         "mhcflurry.threads",
         "mhcflurry"
       ],
-      "degree": 8
+      "degree": 9
     },
     {
       "id": "rule__run_optitype",
@@ -6267,7 +6371,7 @@
         "tcrdock",
         "mhcflurry"
       ],
-      "degree": 6
+      "degree": 7
     },
     {
       "id": "rule__star_align",
@@ -7622,7 +7726,7 @@
       ],
       "notes": "",
       "size": 2,
-      "degree": 2
+      "degree": 3
     },
     {
       "id": "workflow__envs__hisat2_yaml",
@@ -7679,7 +7783,7 @@
       ],
       "notes": "",
       "size": 2,
-      "degree": 13
+      "degree": 15
     },
     {
       "id": "workflow__envs__star_yaml",
@@ -7772,7 +7876,7 @@
       "path": "workflow/rules/download.smk",
       "description": "Snakemake rule module",
       "size": 3,
-      "degree": 8
+      "degree": 12
     },
     {
       "id": "workflow__rules__filter_junctions_smk",
@@ -7802,7 +7906,7 @@
       "path": "workflow/rules/mhc_affinity.smk",
       "description": "Snakemake rule module",
       "size": 3,
-      "degree": 6
+      "degree": 8
     },
     {
       "id": "workflow__rules__ms_search_db_smk",
@@ -7812,7 +7916,7 @@
       "path": "workflow/rules/ms_search_db.smk",
       "description": "Snakemake rule module",
       "size": 3,
-      "degree": 2
+      "degree": 6
     },
     {
       "id": "workflow__rules__proteome_filter_smk",
@@ -7970,7 +8074,7 @@
       ],
       "lines_of_code": 385,
       "size": 2,
-      "degree": 3
+      "degree": 4
     },
     {
       "id": "workflow__scripts__bed12_to_junctions_py",
@@ -8223,7 +8327,7 @@
       "path": "workflow/scripts/orf_fasta_from_contigs.py",
       "description": "Python/shell script",
       "size": 2,
-      "degree": 2
+      "degree": 3
     },
     {
       "id": "workflow__scripts__proteome_filter_py",
@@ -8990,6 +9094,144 @@
     }
   ],
   "edges": [
+    {
+      "source": "app",
+      "target": "infrastructure_root",
+      "type": "contained_in",
+      "label": ""
+    },
+    {
+      "source": "app__README_md",
+      "target": "app",
+      "type": "contained_in",
+      "label": ""
+    },
+    {
+      "source": "app____init___py",
+      "target": "app",
+      "type": "contained_in",
+      "label": ""
+    },
+    {
+      "source": "app__command_builder_py",
+      "target": "app",
+      "type": "contained_in",
+      "label": ""
+    },
+    {
+      "source": "app__components",
+      "target": "app",
+      "type": "contained_in",
+      "label": ""
+    },
+    {
+      "source": "app__components__cytoscape_elk",
+      "target": "app__components",
+      "type": "contained_in",
+      "label": ""
+    },
+    {
+      "source": "app__components__cytoscape_elk__frontend",
+      "target": "app__components__cytoscape_elk",
+      "type": "contained_in",
+      "label": ""
+    },
+    {
+      "source": "app__components__cytoscape_elk__frontend__package_json",
+      "target": "app__components__cytoscape_elk__frontend",
+      "type": "contained_in",
+      "label": ""
+    },
+    {
+      "source": "app__config_contract_py",
+      "target": "app",
+      "type": "contained_in",
+      "label": ""
+    },
+    {
+      "source": "app__dag_component_py",
+      "target": "app",
+      "type": "contained_in",
+      "label": ""
+    },
+    {
+      "source": "app__demo",
+      "target": "app",
+      "type": "contained_in",
+      "label": ""
+    },
+    {
+      "source": "app__demo__demo_json",
+      "target": "app__demo",
+      "type": "contained_in",
+      "label": ""
+    },
+    {
+      "source": "app__demo__manifest_json",
+      "target": "app__demo",
+      "type": "contained_in",
+      "label": ""
+    },
+    {
+      "source": "app__demo_data_py",
+      "target": "app",
+      "type": "contained_in",
+      "label": ""
+    },
+    {
+      "source": "app__requirements_txt",
+      "target": "app",
+      "type": "contained_in",
+      "label": ""
+    },
+    {
+      "source": "app__streamlit_app_py",
+      "target": "app",
+      "type": "contained_in",
+      "label": ""
+    },
+    {
+      "source": "app__tests",
+      "target": "app",
+      "type": "contained_in",
+      "label": ""
+    },
+    {
+      "source": "app__tests__test_command_builder_py",
+      "target": "app__tests",
+      "type": "contained_in",
+      "label": ""
+    },
+    {
+      "source": "app__tests__test_config_contract_py",
+      "target": "app__tests",
+      "type": "contained_in",
+      "label": ""
+    },
+    {
+      "source": "app__tests__test_dag_component_py",
+      "target": "app__tests",
+      "type": "contained_in",
+      "label": ""
+    },
+    {
+      "source": "app__tests__test_demo_data_py",
+      "target": "app__tests",
+      "type": "contained_in",
+      "label": ""
+    },
+    {
+      "source": "app__tests__test_demo_views_py",
+      "target": "app__tests",
+      "type": "contained_in",
+      "label": ""
+    },
+    {
+      "source": "app__tests__verify_embedded_py",
+      "target": "app__tests",
+      "type": "contained_in",
+      "label": ""
+    },
     {
       "source": "assets",
       "target": "docs_root",
@@ -12813,6 +13055,30 @@
       "label": "runs script"
     },
     {
+      "source": "rule__apply_calibrator",
+      "target": "rule__run_mhcflurry",
+      "type": "depends_on",
+      "label": "requires run_mhcflurry"
+    },
+    {
+      "source": "rule__apply_calibrator",
+      "target": "workflow__envs__python_yaml",
+      "type": "runs_in",
+      "label": "uses env"
+    },
+    {
+      "source": "rule__apply_calibrator",
+      "target": "workflow__rules__mhc_affinity_smk",
+      "type": "contained_in",
+      "label": ""
+    },
+    {
+      "source": "rule__apply_calibrator",
+      "target": "workflow__rules__mhc_affinity_smk",
+      "type": "defined_in",
+      "label": "defined in rule file"
+    },
+    {
       "source": "rule__assemble_contigs",
       "target": "rule__filter_junctions",
       "type": "depends_on",
@@ -12844,6 +13110,36 @@
     },
     {
       "source": "rule__assemble_contigs",
+      "target": "workflow__scripts__assemble_contigs_py",
+      "type": "calls",
+      "label": "runs script"
+    },
+    {
+      "source": "rule__assemble_contigs_wide",
+      "target": "rule__filter_junctions",
+      "type": "depends_on",
+      "label": "requires filter_junctions"
+    },
+    {
+      "source": "rule__assemble_contigs_wide",
+      "target": "workflow__envs__biotools_yaml",
+      "type": "runs_in",
+      "label": "uses env"
+    },
+    {
+      "source": "rule__assemble_contigs_wide",
+      "target": "workflow__rules__ms_search_db_smk",
+      "type": "contained_in",
+      "label": ""
+    },
+    {
+      "source": "rule__assemble_contigs_wide",
+      "target": "workflow__rules__ms_search_db_smk",
+      "type": "defined_in",
+      "label": "defined in rule file"
+    },
+    {
+      "source": "rule__assemble_contigs_wide",
       "target": "workflow__scripts__assemble_contigs_py",
       "type": "calls",
       "label": "runs script"
@@ -12904,6 +13200,18 @@
     },
     {
       "source": "rule__download_fastq",
+      "target": "workflow__rules__download_smk",
+      "type": "defined_in",
+      "label": "defined in rule file"
+    },
+    {
+      "source": "rule__download_gtex_pan_tissue_bed",
+      "target": "workflow__rules__download_smk",
+      "type": "contained_in",
+      "label": ""
+    },
+    {
+      "source": "rule__download_gtex_pan_tissue_bed",
       "target": "workflow__rules__download_smk",
       "type": "defined_in",
       "label": "defined in rule file"
@@ -12975,6 +13283,18 @@
       "label": "defined in rule file"
     },
     {
+      "source": "rule__download_rmsk_chrom",
+      "target": "workflow__rules__download_smk",
+      "type": "contained_in",
+      "label": ""
+    },
+    {
+      "source": "rule__download_rmsk_chrom",
+      "target": "workflow__rules__download_smk",
+      "type": "defined_in",
+      "label": "defined in rule file"
+    },
+    {
       "source": "rule__download_vdjdb_release",
       "target": "rule__fetch_vdjdb_panel",
       "type": "produces",
@@ -12997,6 +13317,36 @@
       "target": "workflow__rules__download_smk",
       "type": "defined_in",
       "label": "defined in rule file"
+    },
+    {
+      "source": "rule__emit_orf_fasta",
+      "target": "rule__assemble_contigs_wide",
+      "type": "depends_on",
+      "label": "requires assemble_contigs_wide"
+    },
+    {
+      "source": "rule__emit_orf_fasta",
+      "target": "workflow__envs__python_yaml",
+      "type": "runs_in",
+      "label": "uses env"
+    },
+    {
+      "source": "rule__emit_orf_fasta",
+      "target": "workflow__rules__ms_search_db_smk",
+      "type": "contained_in",
+      "label": ""
+    },
+    {
+      "source": "rule__emit_orf_fasta",
+      "target": "workflow__rules__ms_search_db_smk",
+      "type": "defined_in",
+      "label": "defined in rule file"
+    },
+    {
+      "source": "rule__emit_orf_fasta",
+      "target": "workflow__scripts__orf_fasta_from_contigs_py",
+      "type": "calls",
+      "label": "runs script"
     },
     {
       "source": "rule__fetch_vdjdb_panel",
@@ -13225,6 +13575,12 @@
       "target": "workflow__rules__hla_typing_smk",
       "type": "defined_in",
       "label": "defined in rule file"
+    },
+    {
+      "source": "rule__run_tcrdock",
+      "target": "rule__apply_calibrator",
+      "type": "depends_on",
+      "label": "requires apply_calibrator"
     },
     {
       "source": "rule__run_tcrdock",
