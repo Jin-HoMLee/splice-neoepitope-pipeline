@@ -12,3 +12,7 @@ research/lab_notebook/*.md merge=union
 
 # The demo manifest hashes the exported bytes, including line endings.
 app/demo/demo.json text eol=lf
+
+# Match the offline generators so a rebuild leaves autocrlf checkouts clean.
+tools/project_map/graph.json text eol=lf
+tools/project_map/project_map.html text eol=lf

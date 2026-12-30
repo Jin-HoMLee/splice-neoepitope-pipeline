@@ -45,6 +45,19 @@ def test_resolve_link():
     assert eg.resolve_link("docs/a.md", "#anchor-only") is None
 
 
+@pytest.mark.parametrize("name", ["graph.json", "project_map.html"])
+def test_autocrlf_checkout_keeps_map_bytes(tmp_path, name):
+    """CRLF checkout followed by an LF rebuild left byte-identical blobs marked modified."""
+    rel = f"tools/project_map/{name}"
+    subprocess.run(
+        ["git", "-c", "core.autocrlf=true", "checkout-index",
+         f"--prefix={tmp_path.as_posix()}/", "--", rel],
+        cwd=eg.PROJECT_ROOT, check=True,
+    )
+    blob = subprocess.check_output(["git", "show", f":{rel}"], cwd=eg.PROJECT_ROOT)
+    assert (tmp_path / rel).read_bytes() == blob
+
+
 def test_windows_path_matches_git_even_on_posix():
     """The Windows checkout regression must also be detectable in Linux CI."""
     path = pathlib.PureWindowsPath(eg.PROJECT_ROOT / "docs/adr/README.md")
