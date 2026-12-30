@@ -34,7 +34,8 @@ The demo is read-only. Configure mode validates and previews; it does not launch
 workflow/tests/.venv/bin/python -m pytest app/tests
 ```
 
-The tests cover pure contracts and do not require Streamlit.
+The tests do not require Streamlit. Run them in a Git checkout so the demo
+integrity test can exercise automatic line-ending conversion.
 
 ## Cytoscape and ELK boundary
 
