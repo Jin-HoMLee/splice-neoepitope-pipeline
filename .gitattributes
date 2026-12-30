@@ -9,3 +9,6 @@
 # out of time-order), but entries are timestamped and immutable, so that is
 # cosmetic. See Issue #1221 (Option B).
 research/lab_notebook/*.md merge=union
+
+# The demo manifest hashes the exported bytes, including line endings.
+app/demo/demo.json text eol=lf
