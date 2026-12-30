@@ -36,7 +36,9 @@ st.markdown(
 data = load_demo()
 metadata = data["metadata"]
 
-head_left, head_right = st.columns([3, 1])
+head_left, head_right = st.columns(
+    [3, 1], vertical_alignment="center" if st.context.is_embedded else "top"
+)
 with head_left:
     st.title("Splice Workbench")
     st.caption("Local report-aware adapter over the existing Snakemake workflow")

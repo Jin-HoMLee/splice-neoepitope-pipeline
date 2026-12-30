@@ -161,6 +161,16 @@
       "degree": 0
     },
     {
+      "id": "app__tests__verify_embedded_py",
+      "label": "verify_embedded.py",
+      "type": "test",
+      "group": "project",
+      "path": "app/tests/verify_embedded.py",
+      "description": "Test module",
+      "size": 1,
+      "degree": 0
+    },
+    {
       "id": "assets",
       "label": "assets",
       "type": "dir",
