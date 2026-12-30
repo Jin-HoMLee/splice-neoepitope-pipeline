@@ -161,8 +161,8 @@
       "type": "dir",
       "group": "infrastructure",
       "path": "app/tests",
-      "size": 6,
-      "degree": 7
+      "size": 7,
+      "degree": 8
     },
     {
       "id": "app__tests__test_command_builder_py",
@@ -210,6 +210,16 @@
       "type": "test",
       "group": "infrastructure",
       "path": "app/tests/test_demo_views.py",
+      "description": "Test module",
+      "size": 1,
+      "degree": 1
+    },
+    {
+      "id": "app__tests__test_history_inspector_py",
+      "label": "test_history_inspector.py",
+      "type": "test",
+      "group": "infrastructure",
+      "path": "app/tests/test_history_inspector.py",
       "description": "Test module",
       "size": 1,
       "degree": 1
@@ -9222,6 +9232,12 @@
     },
     {
       "source": "app__tests__test_demo_views_py",
+      "target": "app__tests",
+      "type": "contained_in",
+      "label": ""
+    },
+    {
+      "source": "app__tests__test_history_inspector_py",
       "target": "app__tests",
       "type": "contained_in",
       "label": ""
