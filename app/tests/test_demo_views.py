@@ -13,7 +13,9 @@ def render(section, display="Counts", stage="peptides"):
     # Record Streamlit output without starting a browser or requiring the UI environment.
     st = MagicMock()
     st.radio.return_value = section
-    st.columns.side_effect = lambda sizes: [MagicMock() for _ in range(sizes if isinstance(sizes, int) else len(sizes))]
+    st.columns.side_effect = lambda sizes, *, vertical_alignment="top": [
+        MagicMock() for _ in range(sizes if isinstance(sizes, int) else len(sizes))
+    ]
     st.selectbox.side_effect = lambda label, choices, **kwargs: {
         "Display": display, "Inspect stage": stage,
     }.get(label, choices[0])

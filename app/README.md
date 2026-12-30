@@ -54,6 +54,12 @@ workflow/tests/.venv/bin/python -m pytest app/tests
 The tests do not require Streamlit. Run them in a Git checkout so the demo
 integrity test can exercise automatic line-ending conversion.
 
+For the separate embedded layout check, leave the local demo running on port
+8501. In the UI environment with Playwright and Chromium installed, run
+`python app/tests/verify_embedded.py`. Set `BROWSER_CHANNEL=msedge` to use
+installed Edge instead. This checks Mode against the header at two desktop
+sizes and one narrow size on the synthetic Overview.
+
 ## Cytoscape and ELK boundary
 
 `app/dag_component.py` is the offline component boundary and Phase 0 fallback. It receives validated nodes and edges only and implements the approved read-only graph behavior. The production custom-component bundle must vendor and version-pin Cytoscape.js and ELK.js locally before replacing the fallback; runtime CDN loading is not allowed.
