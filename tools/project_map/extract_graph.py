@@ -145,6 +145,7 @@ def classify_path(rel_path, is_dir=False):
 
 
 def assign_group(rel_path):
+    if rel_path == "app" or rel_path.startswith("app/"): return "infrastructure"
     if rel_path.startswith("workflow"): return "pipeline"
     if rel_path.startswith("config"): return "config"
     if rel_path.startswith("research"): return "research"
@@ -576,14 +577,11 @@ PIPELINE_ENVS_DETAIL = {
 }
 
 
-def parse_smk_rules():
-    """Parse Snakemake .smk files for rule definitions and dependencies."""
+def parse_smk_rules(modules):
+    """Keep the declaring file and resources alongside the parsed relationships."""
+    rules = {}
     edges = []
-    rules_dir = PROJECT_ROOT / "workflow" / "rules"
-    if not rules_dir.exists():
-        return edges
-
-    for smk_file in sorted(rules_dir.glob("*.smk")):
+    for smk_file in modules:
         rel_path = repo_path(smk_file)
         content = smk_file.read_text(encoding="utf-8")
         smk_file_id = slug(rel_path)
@@ -594,7 +592,6 @@ def parse_smk_rules():
             rule_name = m.group(1)
             rule_id = f"rule__{rule_name}"
 
-            # Create a sub-node for the individual rule
             edges.append({
                 "source": rule_id, "target": smk_file_id,
                 "type": "defined_in", "label": "defined in rule file",
@@ -607,6 +604,7 @@ def parse_smk_rules():
         for i, (rule_name, rule_id, block_start) in enumerate(_entries):
             next_pos = _entries[i + 1][2] + 1 if i + 1 < len(_entries) else len(content)
             rule_block = content[block_start:next_pos]
+            rules[rule_name] = (rel_path, parse_rule_resources(rule_block))
             for sm in re.finditer(r'script:\s*"\.\./scripts/(.+?)"', rule_block):
                 script_name = sm.group(1)
                 script_id = slug(f"workflow/scripts/{script_name}")
@@ -636,7 +634,7 @@ def parse_smk_rules():
                         "type": "depends_on", "label": f"requires {dep_rule}",
                     })
 
-    return edges
+    return rules, edges
 
 
 def parse_snakefile():
@@ -655,7 +653,8 @@ def parse_snakefile():
     return edges
 
 
-def build_graph():
+def collect_candidates():
+    """Collect the unfiltered map so coverage can be checked before the safety guard."""
     nodes = []
     edges = []
 
@@ -694,29 +693,18 @@ def build_graph():
     edges.append({"source": "pipeline_root", "target": "snakefile_main", "type": "contained_in", "label": ""})
 
     # ── Pipeline individual rule nodes ──
-    # Pre-parse .smk files for resource metadata so we can attach it to rule nodes.
-    _rule_resources = {}
-    for smk_path in sorted((PROJECT_ROOT / "workflow" / "rules").glob("*.smk")):
-        content = smk_path.read_text(encoding="utf-8")
-        # Collect all rule positions first (including indented rules inside if/elif blocks)
-        _entries = []
-        for m in re.finditer(r'(?:^|\n)\s*rule\s+(\w+):', content):
-            _entries.append((m.group(1), m.end()))
-        for i, (rn, rule_end) in enumerate(_entries):
-            next_pos = _entries[i + 1][1] + 1 if i + 1 < len(_entries) else len(content)
-            rule_block = content[rule_end:next_pos]
-            _rule_resources[rn] = parse_rule_resources(rule_block)
-
-    for rule_name, meta in PIPELINE_RULES_DETAIL.items():
+    tracked_files, tracked_dirs = git_tracked_paths()
+    modules = [path for path in sorted((PROJECT_ROOT / "workflow/rules").glob("*.smk"))
+               if repo_path(path) in tracked_files]
+    rules, smk_edges = parse_smk_rules(modules)
+    for rule_name, (smk_file, res) in rules.items():
         node_id = f"rule__{rule_name}"
-        smk_file = f"workflow/rules/{meta['smk']}"
-        res = _rule_resources.get(rule_name, {})
+        meta = PIPELINE_RULES_DETAIL.get(rule_name)
         node_data = {
             "id": node_id, "label": rule_name, "type": "rule",
             "group": "pipeline", "path": smk_file,
-            "description": meta["desc"],
-            "detail_type": meta["type"],
-            "outputs": meta["outputs"],
+            "description": meta["desc"] if meta else f"Snakemake rule in {smk_file}",
+            **({"detail_type": meta["type"], "outputs": meta["outputs"]} if meta else {}),
             "size": 3,
         }
         if res.get("threads"):
@@ -777,18 +765,16 @@ def build_graph():
     # walk skips workflow/rules/*.smk (the is_already_added rule guard), so without
     # this loop those edges dangle and D3's forceLink throws `missing: <id>`,
     # blanking the entire graph in the default "full" view.
-    rules_dir = PROJECT_ROOT / "workflow" / "rules"
-    if rules_dir.exists():
-        for smk_file in sorted(rules_dir.glob("*.smk")):
-            rel = repo_path(smk_file)
-            smk_id = slug(rel)
-            nodes.append({
-                "id": smk_id, "label": smk_file.name, "type": "rule",
-                "group": "pipeline", "path": rel,
-                "description": "Snakemake rule module", "size": 3,
-            })
-            edges.append({"source": smk_id, "target": "workflow__rules",
-                          "type": "contained_in", "label": ""})
+    for smk_file in modules:
+        rel = repo_path(smk_file)
+        smk_id = slug(rel)
+        nodes.append({
+            "id": smk_id, "label": smk_file.name, "type": "rule",
+            "group": "pipeline", "path": rel,
+            "description": "Snakemake rule module", "size": 3,
+        })
+        edges.append({"source": smk_id, "target": "workflow__rules",
+                      "type": "contained_in", "label": ""})
 
     # ── Walk remaining files ──
     # Seed the dedup map with every explicitly-added node id so the walk never
@@ -797,10 +783,6 @@ def build_graph():
     # "resource" — its substring checks expect a leading slash the relative path
     # lacks — so the `ftype == "env"` dedup guard never fired.)
     file_nodes = {n["id"]: True for n in nodes}
-    # Restrict discovery to the git-tracked tree so gitignored runtime/data dirs
-    # never enter the atlas — the map is then identical between a clean checkout
-    # and a clone that has run the pipeline (#780).
-    tracked_files, tracked_dirs = git_tracked_paths()
     for root, dirs, files in os.walk(PROJECT_ROOT):
         # Prune build artifacts: __pycache__, VCS/env dirs, and Quarto's rendered
         # slide output (`*_files/` holds a vendored reveal.js copy — pure noise; the
@@ -880,7 +862,6 @@ def build_graph():
             edges.append({"source": file_id, "target": dir_id, "type": "contained_in", "label": ""})
 
     # ── Parse Snakemake relationships ──
-    smk_edges = parse_smk_rules()
     edges.extend(smk_edges)
 
     snakefile_edges = parse_snakefile()
@@ -942,6 +923,12 @@ def build_graph():
     # stops being a disconnected file dump. The dangling-edge filter below drops
     # any link whose target isn't a node, so this is safe.
     edges.extend(parse_markdown_links({n["id"] for n in nodes}))
+
+    return nodes, edges
+
+
+def build_graph():
+    nodes, edges = collect_candidates()
 
     # ── Deduplicate nodes by id (keep first) ──
     # Belt-and-suspenders against any id collision the explicit/walk node sources

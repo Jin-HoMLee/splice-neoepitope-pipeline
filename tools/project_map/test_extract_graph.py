@@ -13,6 +13,7 @@ requires a git working tree.)
 """
 import importlib.util
 import pathlib
+import re
 import subprocess
 
 import pytest
@@ -141,3 +142,65 @@ def test_gitignored_runtime_dirs_contribute_no_nodes():
     assert not offenders, (
         f"gitignored runtime dirs leaked {len(offenders)} node(s) into the atlas: "
         f"{sorted(offenders)[:10]}")
+
+
+def test_map_coverage_before_and_after_endpoint_guard():
+    """The offline map lost app membership and four kinds of rule links at the guard."""
+    files, dirs = eg.git_tracked_paths()
+    app_paths = {path for path in files | dirs if path == 'app' or path.startswith('app/')}
+    declarations = {
+        f"rule__{name}": path
+        for path in files if pathlib.PurePosixPath(path).match("workflow/rules/*.smk")
+        for name in re.findall(r"^\s*rule\s+(\w+):", (eg.PROJECT_ROOT / path).read_text(encoding="utf-8"), re.M)
+    }
+    # These real cross-links include a dependency *into* an uncurated rule.
+    expected = {
+        ("rule__apply_calibrator", "depends_on", "rule__run_mhcflurry"),
+        ("rule__apply_calibrator", "runs_in", "workflow__envs__python_yaml"),
+        ("rule__assemble_contigs_wide", "depends_on", "rule__filter_junctions"),
+        ("rule__assemble_contigs_wide", "runs_in", "workflow__envs__biotools_yaml"),
+        ("rule__assemble_contigs_wide", "calls", "workflow__scripts__assemble_contigs_py"),
+        ("rule__emit_orf_fasta", "depends_on", "rule__assemble_contigs_wide"),
+        ("rule__emit_orf_fasta", "runs_in", "workflow__envs__python_yaml"),
+        ("rule__emit_orf_fasta", "calls", "workflow__scripts__orf_fasta_from_contigs_py"),
+        ("rule__run_tcrdock", "depends_on", "rule__apply_calibrator"),
+    }
+    expected.update((rule, "defined_in", eg.slug(path)) for rule, path in declarations.items())
+    candidates, links = eg.collect_candidates()
+    nodes = {n["id"]: n for n in candidates}
+    assert len(nodes) == len(candidates)
+    triples = {(e["source"], e["type"], e["target"]) for e in links}
+    assert not [e for e in triples if e[0] not in nodes or e[2] not in nodes]
+    assert expected <= triples
+    roots = {key for key, node in nodes.items() if node["type"] == "root"}
+    assert roots == {"pipeline_root", "infrastructure_root", "research_root", "docs_root", "config_root"}
+    parents = {}
+    for child, kind, parent in triples:
+        if kind != "contained_in":
+            continue
+        # The viewer accepts root-first containment for the Snakefile.
+        if child in roots:
+            child, parent = parent, child
+        assert child not in parents
+        parents[child] = parent
+    assert parents.keys() == nodes.keys() - roots
+    for child in parents:
+        seen = set()
+        ancestor = child
+        while ancestor not in roots:
+            assert ancestor not in seen, child
+            seen.add(ancestor)
+            ancestor = parents[ancestor]
+        assert ancestor == eg.GROUP_ROOT_ID[nodes[child]["group"]]
+    for path in app_paths:
+        key = eg.slug(path)
+        assert nodes[key]["path"] == path
+        assert nodes[key]["group"] == "infrastructure"
+        assert parents[key] == (eg.slug(path.rpartition("/")[0]) if path != "app" else "infrastructure_root")
+    for rule, path in declarations.items():
+        assert nodes[rule]["path"] == path
+        assert parents[rule] == eg.slug(path)
+
+    graph = eg.build_graph()
+    assert {node["id"] for node in graph["nodes"]} == nodes.keys()
+    assert {(e["source"], e["type"], e["target"]) for e in graph["edges"]} == triples
