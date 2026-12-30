@@ -1,3 +1,4 @@
+import os
 from pathlib import Path
 
 import pytest
@@ -14,8 +15,10 @@ def test_configfiles_share_one_flag_and_target_follows_separator():
     assert argv.count("--configfile") == 1
     config_index = argv.index("--configfile")
     separator = argv.index("--")
-    assert argv[config_index + 1:separator] == ["config/config.yaml", "overlay.yaml"]
-    assert argv[separator + 1:] == ["results/P1/reports/report.html"]
+    expected_config = os.path.join("config", "config.yaml")
+    expected_target = os.path.join("results", "P1", "reports", "report.html")
+    assert argv[config_index + 1:separator] == [expected_config, "overlay.yaml"]
+    assert argv[separator + 1:] == [expected_target]
     assert "--rerun-incomplete" in argv
 
 
