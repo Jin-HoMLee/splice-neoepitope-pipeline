@@ -56,7 +56,44 @@ def open_milestone_numbers() -> list[int]:
         "api", "--paginate",
         f"repos/{rm.REPO}/milestones?state=open&per_page=100",
     )
+    assert isinstance(data, list), "expected a milestone list from GitHub"
+    if not data:
+        pytest.skip("no open milestones to check")
     return [m["number"] for m in data]
+
+
+class TestOpenMilestones:
+    """Nightly coverage: distinguish no work from a failed or malformed listing."""
+
+    def test_empty_list_skips_only_the_milestone_check(self, monkeypatch):
+        monkeypatch.setattr(rm, "gh", lambda *args: [])
+        with pytest.raises(pytest.skip.Exception, match="no open milestones to check"):
+            open_milestone_numbers()
+
+    @staticmethod
+    def _require_nonempty_or_error():
+        # A stray skip would otherwise bypass both assertions and pytest.raises.
+        try:
+            return open_milestone_numbers()
+        except pytest.skip.Exception as exc:
+            pytest.fail(f"unexpected milestone skip: {exc}")
+
+    def test_all_open_numbers_are_returned(self, monkeypatch):
+        monkeypatch.setattr(rm, "gh", lambda *args: [{"number": 41}, {"number": 72}])
+        assert self._require_nonempty_or_error() == [41, 72]
+
+    def test_api_failure_is_not_a_skip(self, monkeypatch):
+        def denied(*args):
+            raise subprocess.CalledProcessError(1, args, stderr="HTTP 403")
+
+        monkeypatch.setattr(rm, "gh", denied)
+        with pytest.raises(subprocess.CalledProcessError):
+            self._require_nonempty_or_error()
+
+    def test_empty_object_is_not_an_empty_list(self, monkeypatch):
+        monkeypatch.setattr(rm, "gh", lambda *args: {})
+        with pytest.raises(AssertionError, match="expected a milestone list"):
+            self._require_nonempty_or_error()
 
 
 class TestParseMilestoneTitle:
@@ -864,7 +901,6 @@ class TestLiveIntegrationSmoke:
 
     def test_recheck_emits_well_formed_report_for_every_open_milestone(self):
         milestones = open_milestone_numbers()
-        assert milestones, "expected at least one open milestone on the board"
 
         malformed = []
         for ms in milestones:

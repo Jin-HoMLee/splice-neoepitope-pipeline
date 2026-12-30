@@ -78,10 +78,12 @@ def _can_read_personas_repo():
         return False
 
 
-REQUIRES_PERSONAS_REPO = pytest.mark.skipif(
-    not _can_read_personas_repo(),
-    reason=f"requires gh read access to {PERSONAS_REPO} (CI's token has none)",
-)
+# Marker filtering happens after import, so an eager probe would contact
+# GitHub even when the ordinary test run deselects every live test.
+@pytest.fixture(scope="session")
+def personas_access():
+    if not _can_read_personas_repo():
+        pytest.skip(f"requires gh read access to {PERSONAS_REPO}")
 
 
 def _resp(nodes, *, has_next=False, issue_exists=True, kind="issue"):
@@ -376,9 +378,8 @@ def test_live_resolves_an_archived_card_the_board_scan_could_not():
 
 
 @REQUIRES_LIVE_GH
-@REQUIRES_PERSONAS_REPO
 @pytest.mark.live
-def test_live_cross_repo_collision_resolves_distinctly():
+def test_live_cross_repo_collision_resolves_distinctly(personas_access):
     # #37 exists as an ISSUE in both repos, both carded on board 9. A complete
     # board read (1,453 items, archived included) found 56 such numbers - the
     # collision is substantial, and invisible in an unarchived-only view.
@@ -396,9 +397,8 @@ def test_live_cross_repo_collision_resolves_distinctly():
 
 
 @REQUIRES_LIVE_GH
-@REQUIRES_PERSONAS_REPO
 @pytest.mark.live
-def test_live_pull_request_number_is_a_lookup_error_not_a_missing_card():
+def test_live_pull_request_number_is_a_lookup_error_not_a_missing_card(personas_access):
     # repository.issue(N) is Issue-only, so a PR number cannot resolve. That must
     # read as "I cannot answer" rather than "it has no card" - personas #183 is a
     # PR and is genuinely carded on board 9.

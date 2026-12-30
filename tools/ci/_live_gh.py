@@ -6,12 +6,12 @@ that resolve project items (or hit any Projects-v2 API) must *skip*, not
 ``GH_PROJECT_TOKEN`` secret isn't exposed, and in local environments without a
 ``read:project``-scoped ``gh`` login.
 
-``test_recheck_dispatch.py`` and ``test_recheck_milestone.py`` both apply the
-``REQUIRES_LIVE_GH`` marker exported here, so the probe runs once and the two
-live suites share a single graceful-skip contract.
+The live suites share one scope probe. Defer it until test setup so collecting
+and deselecting live tests on a PR does not itself call GitHub.
 
 Not a ``test_*`` module, so pytest does not collect it as tests.
 """
+from functools import cache
 import shutil
 import subprocess
 
@@ -38,10 +38,13 @@ def _gh_has_project_read_scope() -> bool:
     return result.returncode == 0
 
 
+class _MissingProjectAccess:
+    @cache
+    def __bool__(self):
+        return not _gh_has_project_read_scope()
+
+
 REQUIRES_LIVE_GH = pytest.mark.skipif(
-    not _gh_has_project_read_scope(),
-    reason=(
-        "requires gh auth with project read scope "
-        "(CI: GH_PROJECT_TOKEN secret; local: `gh auth login` with `read:project`)"
-    ),
+    _MissingProjectAccess(),
+    reason="project read probe unavailable or failed; no live coverage",
 )
