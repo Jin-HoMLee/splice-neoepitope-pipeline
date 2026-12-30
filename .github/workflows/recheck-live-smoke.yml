@@ -11,6 +11,7 @@ name: Live API smoke (nightly)
 #   - TestLiveIntegrationSmoke (Issue #711): recheck integration runs end-to-end
 #     for every open milestone. Per-PR cover is hermetic (TestRecheckHermeticIntegration,
 #     recorded gh fixtures).
+#   - TestStatusFieldTrigger: resolve a board item for the status-change hook.
 #   - TestBoardQueryLiveSmoke (Issue #771): the board GraphQL query is schema-valid
 #     against the live Projects API — catches schema drift / a field typo / a
 #     removed field that hand-authored fixtures structurally cannot. Per-PR cover
@@ -47,7 +48,8 @@ jobs:
         # with backoff (recheck: gh() Issue #711 D4; board query:
         # run_graphql_with_retry, Issue #771) absorbs transient blips on the live
         # path; the REQUIRES_LIVE_GH guard skips cleanly if project scope is absent.
-        run: pytest tools/ci/ -v -m live
+        # Show full skip reasons even when verbose test names fill the line.
+        run: pytest tools/ci/ -v -rs -m live
         env:
           # PAT with `read:project` scope — live tests resolve project items via
           # GraphQL, which the default repo-scoped GITHUB_TOKEN cannot read.

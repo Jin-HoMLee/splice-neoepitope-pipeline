@@ -6,7 +6,7 @@ the additionalContext includes the expected `[<recheck-name> — ...]` blocks.
 The "silent" tests are pure pattern-matching and run in any environment.
 The Status-field-trigger test additionally SHELLS OUT TO `gh` for item-ID
 resolution + parent-chain walk. It probes for `gh auth` with project read
-scope at collection time and skips gracefully if unavailable (e.g., fork
+scope at live test setup and skips gracefully if unavailable (e.g., fork
 PRs where the GH_PROJECT_TOKEN secret isn't exposed, or local environments
 without `gh auth login`).
 """
@@ -15,6 +15,8 @@ import json
 import subprocess
 import sys
 from pathlib import Path
+
+import pytest
 
 from _live_gh import REQUIRES_LIVE_GH
 
@@ -114,6 +116,7 @@ class TestMovePathThreadsMovedIssue:
 
 
 class TestStatusFieldTrigger:
+    @pytest.mark.live
     @REQUIRES_LIVE_GH
     def test_status_mutation_emits_parent_status_block(self):
         # Use a synthetic command that contains both the Status field ID and an item ID.
