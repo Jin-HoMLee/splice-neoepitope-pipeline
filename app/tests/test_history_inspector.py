@@ -39,6 +39,19 @@ def test_picker_exposes_all_steps_and_direct_connections(inspector):
             assert [item.text for item in items] == (expected or ['None'])
 
 
+def test_mhc_and_endpoint_examples(inspector):
+    """The approved MHC example and empty endpoint sides must survive graph edits."""
+    def names(step, side):
+        path = f"template[@id='details-{step}']//ul[@aria-label='{side}']/li"
+        return [item.text for item in inspector.findall(path)]
+
+    assert inspector.find("template[@id='details-mhc']//code").text == 'run_mhcflurry'
+    assert names('mhc', 'Before') == ['Peptides', 'HLA genotype']
+    assert names('mhc', 'After') == ['Report artifacts']
+    assert names('samples', 'Before') == ['None']
+    assert names('report', 'After') == ['None']
+
+
 def test_show_all_template_has_no_step_details(inspector):
     """The requested reset needs a total and no stale rule in its atomic status."""
     reset = inspector.find("template[@id='details-']")

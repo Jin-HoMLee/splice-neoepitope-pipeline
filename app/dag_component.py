@@ -74,7 +74,8 @@ def render_dag(components: Any, *, height: int = 510) -> None:
     for node in NODES:
         buttons.append(
             '<button class="node layer-{layer}" data-id="{id}" data-rule="{rule}" aria-label="{label}" '
-            'style="left:{x}px;top:{y}px"><small>{layer}</small><strong>{label}</strong></button>'.format(
+            'aria-describedby="type-{id}" style="left:{x}px;top:{y}px">'
+            '<small id="type-{id}">{layer}</small><strong>{label}</strong></button>'.format(
                 **{key: html.escape(str(value)) for key, value in node.items()}
             )
         )
@@ -145,11 +146,13 @@ def render_dag(components: Any, *, height: int = 510) -> None:
         details.replaceChildren(template.content.cloneNode(true));
       }}
 
-      nodes.forEach(node => node.onclick = () => select(node.dataset.id));
-      picker.onchange = () => {{
-        select(picker.value);
+      function activate(id) {{
+        select(id);
+        // The inspector can shrink the canvas after Show all, hiding a lower step.
         document.querySelector('.selected').scrollIntoView({{block:'nearest', inline:'nearest'}});
-      }};
+      }}
+      nodes.forEach(node => node.onclick = () => activate(node.dataset.id));
+      picker.onchange = () => activate(picker.value);
       document.getElementById('all').onclick = event => {{
         event.currentTarget.focus();
         select('');
