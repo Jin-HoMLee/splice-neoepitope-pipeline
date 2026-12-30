@@ -578,7 +578,7 @@ PIPELINE_ENVS_DETAIL = {
 
 
 def parse_smk_rules(modules):
-    """Keep the declaring file and resources alongside the parsed relationships."""
+    """Keep the declaring file and rule block alongside the parsed relationships."""
     rules = {}
     edges = []
     for smk_file in modules:
@@ -604,7 +604,7 @@ def parse_smk_rules(modules):
         for i, (rule_name, rule_id, block_start) in enumerate(_entries):
             next_pos = _entries[i + 1][2] + 1 if i + 1 < len(_entries) else len(content)
             rule_block = content[block_start:next_pos]
-            rules[rule_name] = (rel_path, parse_rule_resources(rule_block))
+            rules[rule_name] = (rel_path, rule_block)
             for sm in re.finditer(r'script:\s*"\.\./scripts/(.+?)"', rule_block):
                 script_name = sm.group(1)
                 script_id = slug(f"workflow/scripts/{script_name}")
@@ -697,9 +697,12 @@ def collect_candidates():
     modules = [path for path in sorted((PROJECT_ROOT / "workflow/rules").glob("*.smk"))
                if repo_path(path) in tracked_files]
     rules, smk_edges = parse_smk_rules(modules)
-    for rule_name, (smk_file, res) in rules.items():
+    for rule_name, (smk_file, rule_block) in rules.items():
         node_id = f"rule__{rule_name}"
         meta = PIPELINE_RULES_DETAIL.get(rule_name)
+        # Keep fallback entries factual: prose mentioning a GPU consumer can
+        # otherwise give an uncurated rule a spurious GPU badge.
+        res = parse_rule_resources(rule_block) if meta else {}
         node_data = {
             "id": node_id, "label": rule_name, "type": "rule",
             "group": "pipeline", "path": smk_file,
