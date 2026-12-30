@@ -45,6 +45,26 @@ def test_resolve_link():
     assert eg.resolve_link("docs/a.md", "#anchor-only") is None
 
 
+def test_windows_path_matches_git_even_on_posix():
+    """The Windows checkout regression must also be detectable in Linux CI."""
+    path = pathlib.PureWindowsPath(eg.PROJECT_ROOT / "docs/adr/README.md")
+    assert eg.repo_path(path) == "docs/adr/README.md"
+
+
+def test_checkout_paths_preserve_node_types_and_links():
+    """Native separators used to split Git paths from the IDs used by edges."""
+    graph = eg.build_graph()
+    nodes = {n["id"]: n for n in graph["nodes"]}
+    assert all("\\" not in n["id"] and "\\" not in n["path"] for n in graph["nodes"])
+    assert nodes["scripts__new_branch_sh"]["type"] == "script"
+    assert nodes["docs__adr__0000_adr_template_md"]["type"] == "doc"
+
+    edges = {(e["source"], e["type"], e["target"]) for e in graph["edges"]}
+    assert ("docs__adr__README_md", "references", "docs__adr__0000_adr_template_md") in edges
+    assert ("snakefile_main", "includes", "workflow__rules__analysis_smk") in edges
+    assert ("rule__generate_report", "defined_in", "workflow__rules__analysis_smk") in edges
+
+
 def test_research_half_is_connected():
     g = eg.build_graph()
     ids = {n["id"] for n in g["nodes"]}

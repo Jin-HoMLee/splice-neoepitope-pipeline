@@ -10,6 +10,7 @@ Usage:
 
 import json
 import os
+import posixpath
 import re
 import subprocess
 import sys
@@ -23,6 +24,11 @@ HERE = Path(__file__).resolve().parent
 # so the map doesn't list a 280 KB minified D3 blob or its own generated outputs.
 SELF_EXCLUDE_FILES = {"tools/project_map/graph.json", "tools/project_map/project_map.html"}
 SELF_EXCLUDE_DIRS = {"tools/project_map/vendor"}
+
+
+def repo_path(path):
+    """Use Git's slash spelling for graph keys, regardless of the host filesystem."""
+    return path.relative_to(PROJECT_ROOT).as_posix()
 
 
 def slug(name):
@@ -45,7 +51,7 @@ def git_tracked_paths():
     try:
         out = subprocess.run(
             ["git", "-C", str(PROJECT_ROOT), "ls-files", "-z"],
-            capture_output=True, text=True, check=True).stdout
+            capture_output=True, encoding="utf-8", check=True).stdout
     except (subprocess.CalledProcessError, FileNotFoundError) as exc:
         stderr_hint = (getattr(exc, "stderr", "") or "").strip()
         raise RuntimeError(
@@ -191,7 +197,7 @@ def get_script_metadata(script_path):
     path = PROJECT_ROOT / script_path
     if not path.exists():
         return {}, [], [], 0
-    content = path.read_text()
+    content = path.read_text(encoding="utf-8")
     functions = list(re.findall(r'^def\s+(\w+)\(', content, re.MULTILINE))
     # sorted(), not list(set(...)): bare set ordering is PYTHONHASHSEED-dependent,
     # so an unsorted serialization makes graph.json regenerate non-identically
@@ -208,7 +214,7 @@ def get_pipeline_env_deps(env_path):
     path = PROJECT_ROOT / env_path
     if not path.exists():
         return []
-    content = path.read_text()
+    content = path.read_text(encoding="utf-8")
     deps = re.findall(r'^\s*-\s+(\S+)', content, re.MULTILINE)
     return [d for d in deps if not d.startswith('#') and not d.startswith('-')]
 
@@ -278,8 +284,7 @@ def resolve_link(src_rel, link):
     link = link.split("#", 1)[0]
     if not link:
         return None
-    joined = os.path.normpath(os.path.join(os.path.dirname(src_rel), link))
-    return joined.replace(os.sep, "/")
+    return posixpath.normpath(posixpath.join(posixpath.dirname(src_rel), link))
 
 
 def parse_markdown_links(node_ids):
@@ -290,12 +295,12 @@ def parse_markdown_links(node_ids):
         if not base_dir.exists():
             continue
         for md in base_dir.rglob("*.md"):
-            src_rel = str(md.relative_to(PROJECT_ROOT))
+            src_rel = repo_path(md)
             src_id = slug(src_rel)
             if src_id not in node_ids:
                 continue
             try:
-                text = md.read_text()
+                text = md.read_text(encoding="utf-8")
             except Exception:
                 continue
             for m in MD_LINK_RE.finditer(text):
@@ -579,8 +584,8 @@ def parse_smk_rules():
         return edges
 
     for smk_file in sorted(rules_dir.glob("*.smk")):
-        rel_path = str(smk_file.relative_to(PROJECT_ROOT))
-        content = smk_file.read_text()
+        rel_path = repo_path(smk_file)
+        content = smk_file.read_text(encoding="utf-8")
         smk_file_id = slug(rel_path)
 
         # Find rule names inside this file (including indented rules inside if/elif blocks)
@@ -639,7 +644,7 @@ def parse_snakefile():
     snakefile = PROJECT_ROOT / "Snakefile"
     if not snakefile.exists():
         return edges
-    content = snakefile.read_text()
+    content = snakefile.read_text(encoding="utf-8")
     for m in re.finditer(r'include:\s*"workflow/rules/(.+?)"', content):
         rule_file = m.group(1)
         rule_id = f"workflow__rules__{slug(rule_file)}"
@@ -692,7 +697,7 @@ def build_graph():
     # Pre-parse .smk files for resource metadata so we can attach it to rule nodes.
     _rule_resources = {}
     for smk_path in sorted((PROJECT_ROOT / "workflow" / "rules").glob("*.smk")):
-        content = smk_path.read_text()
+        content = smk_path.read_text(encoding="utf-8")
         # Collect all rule positions first (including indented rules inside if/elif blocks)
         _entries = []
         for m in re.finditer(r'(?:^|\n)\s*rule\s+(\w+):', content):
@@ -734,7 +739,7 @@ def build_graph():
         script_id = slug(script_path)
         functions, imports, argparse_args, loc = get_script_metadata(script_path)
         nodes.append({
-            "id": script_id, "label": os.path.basename(script_path), "type": "script",
+            "id": script_id, "label": posixpath.basename(script_path), "type": "script",
             "group": "pipeline", "path": script_path,
             "description": meta["desc"],
             "inputs_schema": meta["inputs"],
@@ -755,7 +760,7 @@ def build_graph():
     for env_path, meta in PIPELINE_ENVS_DETAIL.items():
         env_id = slug(env_path)
         nodes.append({
-            "id": env_id, "label": os.path.basename(env_path).replace(".yaml", ""),
+            "id": env_id, "label": posixpath.basename(env_path).replace(".yaml", ""),
             "type": "env", "group": "pipeline", "path": env_path,
             "description": f"Conda env: {meta['channel']}",
             "packages": meta["packages"],
@@ -775,7 +780,7 @@ def build_graph():
     rules_dir = PROJECT_ROOT / "workflow" / "rules"
     if rules_dir.exists():
         for smk_file in sorted(rules_dir.glob("*.smk")):
-            rel = str(smk_file.relative_to(PROJECT_ROOT))
+            rel = repo_path(smk_file)
             smk_id = slug(rel)
             nodes.append({
                 "id": smk_id, "label": smk_file.name, "type": "rule",
@@ -803,7 +808,7 @@ def build_graph():
         dirs[:] = [d for d in dirs if not d.startswith(".") and d not in (
             "__pycache__", ".snakemake", ".git", ".venv", "node_modules")
             and not d.endswith("_files")]
-        rel_root = os.path.relpath(root, PROJECT_ROOT)
+        rel_root = repo_path(Path(root))
         # Descend only into dirs that contain a tracked file (drops references/,
         # results/, logs/, data/, indices/ and any other gitignored dir).
         dirs[:] = [d for d in dirs
@@ -815,8 +820,7 @@ def build_graph():
             continue
         # Keep only tracked files, so the dir node's `size` and the file loop are
         # both reproducible w.r.t. git rather than the local working tree.
-        files = [f for f in files
-                 if os.path.join(rel_root, f).replace(os.sep, "/") in tracked_files]
+        files = [f for f in files if posixpath.join(rel_root, f) in tracked_files]
         dir_id = slug(rel_root)
         if dir_id in file_nodes:
             continue
@@ -826,14 +830,14 @@ def build_graph():
         if ftype != "dir" or group != "project":
             _issue = issue_of(rel_root)
             nodes.append({
-                "id": dir_id, "label": os.path.basename(rel_root),
+                "id": dir_id, "label": posixpath.basename(rel_root),
                 "type": ftype, "group": group, "path": rel_root,
                 "size": len(files),
                 **({"issue": _issue} if _issue else {}),
             })
             # Containment: nest this dir under its parent dir, or — for a
             # top-level dir — under its group root, completing the tree.
-            parent_rel = os.path.dirname(rel_root)
+            parent_rel = posixpath.dirname(rel_root)
             parent_id = slug(parent_rel) if parent_rel else GROUP_ROOT_ID.get(group)
             if parent_id:
                 edges.append({"source": dir_id, "target": parent_id,
@@ -841,7 +845,7 @@ def build_graph():
         for f in files:
             if f.endswith((".pyc", ".pyo")):
                 continue
-            rel_path = os.path.join(rel_root, f)
+            rel_path = posixpath.join(rel_root, f)
             if rel_path in SELF_EXCLUDE_FILES:
                 continue
             file_id = slug(rel_path)
@@ -986,10 +990,10 @@ def build_graph():
         n["degree"] = degree_count.get(n["id"], 0)
 
     if dropped_nodes:
-        print(f"  ⚠ dropped {dropped_nodes} duplicate node id(s)")
+        print(f"  Warning: dropped {dropped_nodes} duplicate node id(s)")
     if dropped_edges:
         sample = ", ".join(sorted({f"{e['source']}->{e['target']}" for e in dropped_edges})[:5])
-        print(f"  ⚠ dropped {len(dropped_edges)} dangling edge(s): {sample}")
+        print(f"  Warning: dropped {len(dropped_edges)} dangling edge(s): {sample}")
 
     # ── Stable final sort (filesystem-order independence) ──
     # os.walk and rglob() append nodes/edges in os.scandir order, which is NOT
@@ -1013,7 +1017,7 @@ def main():
     graph = build_graph()
     output_path = Path(args.output)
     output_path.parent.mkdir(parents=True, exist_ok=True)
-    output_path.write_text(json.dumps(graph, indent=2))
+    output_path.write_text(json.dumps(graph, indent=2), encoding="utf-8", newline="\n")
     print(f"Wrote {len(graph['nodes'])} nodes and {len(graph['edges'])} edges to {output_path}")
 
     # Stats
